@@ -586,8 +586,10 @@ export function Navbar() {
         html.dark .nav-desktop-link,
         html.dark .cmdk-trigger {
           color:rgba(255,255,255,0.68);
-          font-weight:600;
+          font-weight:700;
         }
+        .nav-right-content .nav-desktop-link,
+        .nav-right-content .cmdk-trigger { font-weight:700; }
 
         .nav-sep { width:1px;height:22px;align-self:center;background:var(--nav-border);flex-shrink:0; }
 
@@ -655,7 +657,17 @@ export function Navbar() {
       <header className={`nav-root${scrolled ? " scrolled" : ""}`}>
         <div className="nav-inner">
 
-          <Link href={isHome ? "#" : "/"} aria-label="Home" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+          <Link
+            href={isHome ? "#" : "/"}
+            aria-label="Home"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              textDecoration: "none",
+              transform: showCornerAvatar ? "translateX(8px)" : "translateX(12px)",
+              transition: "transform 0.45s cubic-bezier(0.16,1,0.3,1)",
+            }}
+          >
             <div className="logo-area">
               <div className={`logo-i${showCornerAvatar ? " hide" : ""}`}>&lt;I&gt;</div>
               <div className={`logo-avatar${showCornerAvatar ? " show" : ""}`}>
@@ -674,7 +686,7 @@ export function Navbar() {
             </div>
           </Link>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <div className="nav-right-content" style={{ display: "flex", alignItems: "center", gap: 2, marginRight: 8 }}>
 
             <nav className="nav-desktop-only" style={{ display: "flex", alignItems: "center", gap: 16, marginRight: 4 }}>
               <Link href={isHome ? "#" : "/"} className="nav-desktop-link">Home</Link>

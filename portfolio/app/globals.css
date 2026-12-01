@@ -356,7 +356,7 @@ a, button, [role="button"] {
      snap it to fractional device pixels mid-transition. */
   transform-style: flat;
 }
-.logo-avatar.show { opacity: 1; transform: scale(1) translateY(0); }
+.logo-avatar.show { opacity: 1; transform: translateX(4px) scale(1) translateY(0); }
 .logo-avatar img {
   width: 100%; height: 100%;
   object-fit: cover;
@@ -1015,7 +1015,13 @@ html.light .fb-canvas { box-shadow: 0 18px 34px -20px rgba(36,58,96,0.5), 0 0 0 
   max-width: var(--content-width-inset);
   padding: 0;
 }
-.sections-panel .s3d__body { --d: clamp(2.5px, 0.6cqw, 5px); }
+.sections-panel .s3d__body {
+  --d: clamp(2.5px, 0.6cqw, 5px);
+  --r: 10px;
+}
+@media (--mobile) {
+  .sections-panel .s3d__body { --r: 8px; }
+}
 .sections-panel .s3d__face { background: var(--bg-base); }
 .s3d-stack { position: relative; }
 .s3d-stack > section { position: relative; z-index: 1; }
