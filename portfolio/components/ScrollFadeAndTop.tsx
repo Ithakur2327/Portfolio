@@ -36,15 +36,16 @@ export function ScrollFadeAndTop() {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         const y = window.scrollY;
-        const maxScroll = Math.max(
-          1,
-          document.documentElement.scrollHeight - window.innerHeight
-        );
-        const scrollProgress = Math.min(1, Math.max(0, y / maxScroll));
+        const documentEnd = document.documentElement.scrollHeight - window.innerHeight;
+        const footerEnd = footer
+          ? footer.getBoundingClientRect().top + y - window.innerHeight * 0.85
+          : documentEnd;
+        const progressEnd = Math.max(1, footer ? footerEnd : documentEnd);
+        const scrollProgress = Math.min(1, Math.max(0, y / progressEnd));
         if (progressPathRef.current) {
           progressPathRef.current.style.strokeDashoffset = String(100 * (1 - scrollProgress));
         }
-        const nextScrolledPast = y > 400;
+        const nextScrolledPast = y > 0;
         if (nextScrolledPast !== scrolledPastRef.current) {
           scrolledPastRef.current = nextScrolledPast;
           setScrolledPast(nextScrolledPast);
@@ -59,8 +60,11 @@ export function ScrollFadeAndTop() {
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    onScroll();
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       observer?.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };

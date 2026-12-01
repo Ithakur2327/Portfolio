@@ -327,12 +327,9 @@ a, button, [role="button"] {
   height: calc(clamp(32px, 5vh, 48px) + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   pointer-events: none;
-  background: linear-gradient(
-    to top,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.07) 52%,
-    transparent 100%
-  );
+  background: color-mix(in srgb, var(--nav-bg) 1%, transparent);
+  backdrop-filter: blur(3px) saturate(110%);
+  -webkit-backdrop-filter: blur(3px) saturate(110%);
   mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 100%);
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 100%);
   transition: opacity 0.25s ease;
