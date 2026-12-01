@@ -17,6 +17,7 @@ export function ScrollFadeAndTop() {
   const lastY = useRef(0);
   const scrolledPastRef = useRef(false);
   const dimmedRef = useRef(false);
+  const progressPathRef = useRef<SVGRectElement>(null);
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
@@ -35,6 +36,14 @@ export function ScrollFadeAndTop() {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         const y = window.scrollY;
+        const maxScroll = Math.max(
+          1,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        const scrollProgress = Math.min(1, Math.max(0, y / maxScroll));
+        if (progressPathRef.current) {
+          progressPathRef.current.style.strokeDashoffset = String(100 * (1 - scrollProgress));
+        }
         const nextScrolledPast = y > 400;
         if (nextScrolledPast !== scrolledPastRef.current) {
           scrolledPastRef.current = nextScrolledPast;
@@ -61,19 +70,10 @@ export function ScrollFadeAndTop() {
 
   return (
     <>
-      {/* Soft fade at the bottom edge. A plain gradient — the old version
-          stacked four backdrop-filter blur layers that the GPU had to
-          re-blur on every scrolled frame. */}
       <div
+        className="scroll-bottom-glass"
         aria-hidden="true"
-        style={{
-          position: "fixed", left: 0, right: 0, bottom: 0,
-          height: "calc(60px + env(safe-area-inset-bottom, 0px))",
-          zIndex: 40, pointerEvents: "none",
-          background: "linear-gradient(to top, color-mix(in srgb, var(--bg-base) 42%, transparent), transparent), radial-gradient(ellipse at 50% 100%, color-mix(in srgb, #0abab5 7%, transparent), transparent 72%)",
-          opacity: footerVisible ? 0 : 1,
-          transition: "opacity 0.25s ease",
-        }}
+        style={{ opacity: footerVisible ? 0 : 1 }}
       />
 
       <button
@@ -100,6 +100,29 @@ export function ScrollFadeAndTop() {
           transition: "opacity 0.3s ease, transform 0.3s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease",
         }}
       >
+        <svg
+          aria-hidden="true"
+          width="38"
+          height="38"
+          viewBox="0 0 38 38"
+          style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}
+        >
+          <rect
+            ref={progressPathRef}
+            x="0.75"
+            y="0.75"
+            width="36.5"
+            height="36.5"
+            rx="9.25"
+            fill="none"
+            stroke="#d4af37"
+            strokeWidth="1.5"
+            strokeDasharray="100"
+            strokeDashoffset="100"
+            pathLength="100"
+            strokeLinecap="round"
+          />
+        </svg>
         <ArrowUpIcon />
       </button>
     </>

@@ -213,7 +213,7 @@ a, button, [role="button"] {
    width is controlled from one place.
 ═══════════════════════════════════════════════════════════ */
 :root {
-  --content-width: 1000px;
+  --content-width: 900px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
@@ -320,6 +320,24 @@ a, button, [role="button"] {
 .nav-root.scrolled .nav-inner::before {
   background: color-mix(in srgb, var(--nav-bg-scrolled) 12%, transparent);
 }
+
+.scroll-bottom-glass {
+  position: fixed;
+  inset: auto 0 0;
+  height: calc(clamp(32px, 5vh, 48px) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.07) 52%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 100%);
+  transition: opacity 0.25s ease;
+}
+
 .logo-area { position: relative; width: 47px; height: 47px; flex-shrink: 0; }
 .logo-i {
   position: absolute; inset: 0;
