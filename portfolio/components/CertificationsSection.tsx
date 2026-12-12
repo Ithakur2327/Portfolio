@@ -174,7 +174,7 @@ export function CertificationsSection() {
           border-color: rgba(var(--cert-accent), 0.32);
         }
         .cert-row.is-expanded::before { opacity: 1; }
-        @media (hover: hover) and (pointer: fine) {
+        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
           .cert-row:hover {
             z-index: 2;
             background: var(--bg-secondary);
@@ -286,57 +286,48 @@ export function CertificationsSection() {
           color: rgb(var(--cert-accent));
           transform: rotate(180deg);
         }
-        @media (hover: hover) and (pointer: fine) {
+        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
           .cert-row:hover .cert-row-arrow {
             color: rgb(var(--cert-accent));
             transform: rotate(180deg);
           }
         }
         .cert-details {
-          display: grid;
-          grid-template-rows: 0fr;
+          position: absolute;
+          top: calc(100% - 1px);
+          left: 72px;
+          right: 0;
+          z-index: 3;
           opacity: 0;
           visibility: hidden;
-          transform: translateY(-5px) scale(0.99);
-          transform-origin: top center;
-          transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
-            opacity 220ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-            visibility 0s linear 320ms;
+          pointer-events: none;
+          transform: translate3d(0, -6px, 0) scale(0.99);
+          transform-origin: top left;
+          transition: opacity 180ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s linear 240ms;
         }
         .cert-row.is-expanded .cert-details {
-          grid-template-rows: 1fr;
           opacity: 1;
           visibility: visible;
-          transform: translateY(0) scale(1);
+          pointer-events: auto;
+          transform: translate3d(0, 0, 0) scale(1);
           transition-delay: 0s;
         }
-        @media (hover: hover) and (pointer: fine) {
+        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
           .cert-row:hover .cert-details {
-            grid-template-rows: 1fr;
             opacity: 1;
             visibility: visible;
-            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            transform: translate3d(0, 0, 0) scale(1);
             transition-delay: 0s;
           }
         }
-        .cert-details-inner { position: relative; z-index: 1; min-height: 0; overflow: hidden; }
+        .cert-details-inner { position: relative; z-index: 1; }
         .cert-details-content {
-          margin-left: 72px;
-          padding: 0 20px 0;
-          border-top: 1px solid transparent;
-          transition: padding 220ms ease, border-color 200ms ease;
-        }
-        .cert-row.is-expanded .cert-details-content {
-          padding-top: 8px;
-          padding-bottom: 10px;
-          border-color: var(--border);
-        }
-        @media (hover: hover) and (pointer: fine) {
-          .cert-row:hover .cert-details-content {
-            padding-top: 8px;
-            padding-bottom: 10px;
-            border-color: var(--border);
-          }
+          padding: 8px 18px 10px;
+          border: 1px solid rgba(var(--cert-accent),0.28);
+          border-radius: 0 0 9px 9px;
+          background: var(--bg-secondary);
         }
         .cert-details-copy {
           margin: 0;
@@ -352,6 +343,10 @@ export function CertificationsSection() {
           font: 9px ${MONO};
           letter-spacing: 0.08em;
         }
+        @keyframes cert-detail-pop {
+          from { opacity: 0; transform: translate3d(0,-5px,0); }
+          to { opacity: 1; transform: translate3d(0,0,0); }
+        }
         ${mq.navCollapse} { .edu-inner { padding: 22px 16px 22px; } }
         ${mq.mobile} {
           .edu-inner { padding: 18px 8px 18px; }
@@ -365,13 +360,24 @@ export function CertificationsSection() {
           .cert-row-title { font-size: 14px; white-space: normal; }
           .cert-row-meta { font-size: 11px; margin-top: 4px; }
           .cert-row-meta span { padding: 0 7px; }
-          .cert-details-content { margin-left: 56px; padding-left: 12px; padding-right: 12px; }
-          .cert-row.is-expanded .cert-details-content { padding-top: 7px; padding-bottom: 9px; }
+          .cert-details {
+            position: static;
+            display: none;
+            transform: none;
+          }
+          .cert-row.is-expanded .cert-details {
+            display: block;
+            animation: cert-detail-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .cert-details-content {
+            margin-left: 56px;
+            padding: 7px 12px 9px;
+          }
           .cert-details-copy { font-size: 11.5px; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .cert-row, .cert-row::before, .cert-row-arrow, .cert-details,
-          .cert-details-content { transition: none !important; }
+          .cert-row, .cert-row::before, .cert-row-arrow, .cert-details { transition: none !important; }
+          .cert-details { animation: none !important; }
         }
       `}</style>
 
