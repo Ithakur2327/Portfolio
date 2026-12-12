@@ -299,11 +299,11 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           inset: 0;
           border: 1px solid var(--border);
           border-radius: 50%;
-          background: url(/avatar-dark-8k.webp${avatarVersion ? `?v=${avatarVersion}` : ""}) center bottom / 92% 92% no-repeat;
+          background: url(/avatar-dark.webp${avatarVersion ? `?v=${avatarVersion}` : ""}) center bottom / 92% 92% no-repeat;
           background-color: #030303;
         }
         html.light .h-avatar::before {
-          background-image: url(/avatar-light-8k.webp${avatarVersion ? `?v=${avatarVersion}` : ""});
+          background-image: url(/avatar-light.webp${avatarVersion ? `?v=${avatarVersion}` : ""});
           background-color: #65bde0;
           filter: brightness(0.94) saturate(1.04);
         }

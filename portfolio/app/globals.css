@@ -30,39 +30,39 @@
    THEME TOKENS
 ═══════════════════════════════════════════════════════════ */
 :root, html.dark {
-  --bg-base:        #000000;
-  --bg-base-edge:   #0a0a0a;
-  --bg-secondary:   rgba(10,10,12,0.55);
-  --bg-hover:       rgba(22,22,25,0.80);
-  --bg-card:        #0d0d0f;
-  --border:         #27272a;
+  --bg-base:        #080809;
+  --bg-base-edge:   #111113;
+  --bg-secondary:   rgba(19,19,21,0.62);
+  --bg-hover:       rgba(31,31,34,0.84);
+  --bg-card:        #151518;
+  --border:         #353538;
   --line:           rgba(255,255,255,0.07);
   --text-primary:   #fafafa;
   --text-secondary: #a1a1aa;
-  --text-muted:     #52525b;
+  --text-muted:     #686871;
   --accent:         #fafafa;
   --accent-fg:      #09090b;
   --link:           #60a5fa;
-  --tag-bg:         #18181b;
+  --tag-bg:         #222225;
   --tag-text:       #a1a1aa;
-  --tag-border:     #27272a;
+  --tag-border:     #353538;
   --success:        #22c55e;
   --info:           #3b82f6;
   --pattern-dot:    rgba(255,255,255,0.08);
   --pattern-dot-active: rgba(255,255,255,0.18);
  
-  --nav-bg:         rgba(0,0,0,0.32);
-  --nav-bg-scrolled: rgba(0,0,0,0.55);
+  --nav-bg:         rgba(12,12,14,0.42);
+  --nav-bg-scrolled: rgba(14,14,16,0.62);
   --nav-border:     rgba(255,255,255,0.06);
-  --nav-link-color: rgba(255,255,255,0.45);
+  --nav-link-color: rgba(255,255,255,0.55);
   --nav-link-hover: #fafafa;
   --nav-link-active-bg: rgba(255,255,255,0.09);
  
-  --modal-glass-bg:     rgba(16,16,18,0.92);
+  --modal-glass-bg:     rgba(25,25,28,0.94);
   --modal-glass-border: rgba(255,255,255,0.09);
-  --modal-solid-bg:     #101012;
+  --modal-solid-bg:     #19191c;
  
-  --divider-color:  #27272a;
+  --divider-color:  #353538;
   --divider-glow:   rgba(139,92,246,0.6);
   --slide-handle-bg: #fafafa;
   --slide-handle-fg: #09090b;
@@ -118,7 +118,7 @@ html.light {
 }
  
 html {
-  background: #000000;
+  background: #080809;
 }
 html.light {
   background: #edf1f5;
@@ -376,7 +376,7 @@ html.intro-active #hero-avatar-anchor { opacity: 0; pointer-events: none; }
   background: color-mix(in srgb, var(--bg-base) 94%, transparent);
 }
 .intro-shell-avatar {
-  width: 84px; height: 84px; border-radius: 22px;
+  width: 84px; height: 84px; border-radius: 50%;
   position: relative;
   animation: intro-shell-breathe 1.8s ease-in-out infinite;
 }
@@ -385,7 +385,7 @@ html.intro-active #hero-avatar-anchor { opacity: 0; pointer-events: none; }
   50%       { transform: scale(1.035); }
 }
 .intro-shell-ring {
-  position: absolute; inset: -4px; border-radius: 26px;
+  position: absolute; inset: -4px; border-radius: 50%;
   overflow: hidden; z-index: 0; pointer-events: none;
 }
 .intro-shell-ring::before {
@@ -400,12 +400,15 @@ html.intro-active #hero-avatar-anchor { opacity: 0; pointer-events: none; }
 }
 @keyframes intro-shell-ring-spin { to { transform: rotate(360deg); } }
 .intro-shell-imgwrap {
-  position: absolute; inset: 3px; border-radius: 19px;
+  position: absolute; inset: 3px; border-radius: 50%;
   overflow: hidden; z-index: 1;
   border: 1.5px solid var(--border);
   background: var(--bg-base);
 }
-.intro-shell-imgwrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.intro-shell-imgwrap img {
+  width: 92%; height: 92%; object-fit: contain; object-position: center bottom; display: block;
+}
+html.light .intro-shell-imgwrap img { filter: brightness(0.94) saturate(1.04); }
 .intro-shell-dots { display: flex; align-items: center; gap: 6px; }
 .intro-shell-dots span {
   width: 7px; height: 7px; border-radius: 50%;
@@ -448,13 +451,13 @@ h1, h2, h3 {
    thickness, radius and shadow re-proportion automatically with its width.
 ═══════════════════════════════════════════════════════════ */
 :root, html.dark {
-  --s3d-face-a:   #000000;
-  --s3d-face-b:   #000000;
+  --s3d-face-a:   #080809;
+  --s3d-face-b:   #0c0c0e;
   --s3d-edge:     rgba(255,255,255,0.09);
   --s3d-hi:       rgba(255,255,255,0.11);
   --s3d-lo:       rgba(0,0,0,0.55);
   --s3d-wall-a:   #22222a;
-  --s3d-wall-b:   #0f0f13;
+  --s3d-wall-b:   #17171b;
   --s3d-wall-edge: rgba(255,255,255,0.07);
   --s3d-shadow:   rgba(0,0,0,0.95);
   --s3d-contact:  rgba(0,0,0,0.9);

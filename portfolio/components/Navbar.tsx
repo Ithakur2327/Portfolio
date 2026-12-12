@@ -447,7 +447,7 @@ function CommandMenuTrigger({ onClick, btnRef }: { onClick: () => void; btnRef: 
   );
 }
 
-export function Navbar() {
+export function Navbar({ avatarVersion }: { avatarVersion?: string } = {}) {
   const { theme, setTheme } = useTheme();
   const { openPdf } = usePdfModal();
   const [mounted,  setMounted]  = useState(false);
@@ -673,7 +673,7 @@ export function Navbar() {
               <div className={`logo-avatar${showCornerAvatar ? " show" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={isDark ? "/avatar-dark-8k.webp" : "/avatar-light-8k.webp"}
+                  src={`${isDark ? "/avatar-dark.webp" : "/avatar-light.webp"}${avatarVersion ? `?v=${avatarVersion}` : ""}`}
                   alt="IT"
                   onError={e => {
                     (e.currentTarget as HTMLImageElement).style.display = "none";

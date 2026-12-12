@@ -19,7 +19,7 @@ function readRect(el: Element): Rect {
   return { top: r.top, left: r.left, width: r.width, height: r.height, radius: cs.borderRadius };
 }
 
-export function IntroLoader() {
+export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
   const [mounted, setMounted] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
   const [rects, setRects] = useState<{ start: Rect; target: Rect } | null>(null);
@@ -135,7 +135,7 @@ export function IntroLoader() {
   if (!mounted || phase === "done" || phase === "loading") return null;
 
   const isDark = isDarkRef.current;
-  const src = isDark ? "/avatar-dark-8k.webp" : "/avatar-light-8k.webp";
+  const src = `${isDark ? "/avatar-dark.webp" : "/avatar-light.webp"}${avatarVersion ? `?v=${avatarVersion}` : ""}`;
 
   return (
     <div className={`intro-overlay${exiting ? " intro-overlay--exit" : ""}`} aria-hidden>
@@ -176,8 +176,9 @@ export function IntroLoader() {
           will-change: transform;
         }
         .intro-flip-avatar img {
-          width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+          width: 92%; height: 92%; object-fit: contain; object-position: center bottom; display: block;
         }
+        html.light .intro-flip-avatar img { filter: brightness(0.94) saturate(1.04); }
 
         @media (prefers-reduced-motion: reduce) {
           .intro-overlay { transition: none !important; }
@@ -197,6 +198,7 @@ export function IntroLoader() {
           }}
         >
           
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" />
         </div>
       )}
