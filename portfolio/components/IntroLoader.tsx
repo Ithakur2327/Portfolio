@@ -186,7 +186,7 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
           inset: 0;
           border: 1px solid var(--border);
           border-radius: inherit;
-          background: url("${src}") center bottom / 92% 92% no-repeat;
+          background: url("${src}") center bottom / 88% 88% no-repeat;
           background-color: ${isDark ? "#030303" : "#65bde0"};
         }
         html.light .intro-flip-avatar::before { filter: brightness(0.94) saturate(1.04); }

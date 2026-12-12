@@ -348,7 +348,7 @@ a, button, [role="button"] {
 
 .logo-avatar {
   position: absolute; inset: 3px;
-  border-radius: 12px; overflow: hidden;
+  border-radius: 50%; overflow: hidden;
   border: 1.5px solid var(--border);
   opacity: 0; transform: scale(0.7) translateY(8px);
   transition: opacity 0.45s cubic-bezier(0.16,1,0.3,1), transform 0.45s cubic-bezier(0.16,1,0.3,1);
@@ -360,7 +360,7 @@ a, button, [role="button"] {
 .logo-avatar img {
   width: 100%; height: 100%;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: 50%;
   display: block;
 }
 html.light .logo-avatar img { filter: brightness(0.94) saturate(1.04); }
@@ -413,8 +413,8 @@ html.light .intro-shell-imgwrap::before {
   background: #65bde0; filter: brightness(0.94) saturate(1.04);
 }
 .intro-shell-imgwrap img {
-  position: absolute; inset: 0; margin: auto;
-  width: 92%; height: 92%; object-fit: contain; object-position: center bottom;
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto;
+  width: 88%; height: 88%; object-fit: contain; object-position: center;
   display: block; z-index: 1;
 }
 html.light .intro-shell-imgwrap img { filter: brightness(0.94) saturate(1.04); }
