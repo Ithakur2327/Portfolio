@@ -377,7 +377,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
     let started = false;
     let timer: ReturnType<typeof setTimeout>;
     const startWhenIdle = () => {
-      if (cancelled || started) return;
+      if (cancelled || started || !inViewRef.current) return;
       started = true;
       window.removeEventListener("scroll", deferStart);
       void start().catch(error => console.error("Unable to initialize skill physics", error));

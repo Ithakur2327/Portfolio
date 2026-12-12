@@ -955,7 +955,7 @@ export function StatsSection() {
 
         .stat-card-3d {
           padding: 12px 14px;
-          background: var(--bg-secondary);
+          background: var(--bg-base);
           border: 1px dashed rgba(10, 186, 181, 0.35);
           border-radius: 10px;
           position: relative;

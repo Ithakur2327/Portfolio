@@ -112,7 +112,7 @@ function LiveClock() {
 function IBox({color, children}:{color?:string; children:React.ReactNode}) {
   const tint = color ?? "var(--text-muted)";
   const iconColor = color
-    ? `color-mix(in srgb, ${color} 58%, var(--text-secondary))`
+    ? `color-mix(in srgb, ${color} 66%, var(--text-secondary))`
     : tint;
   return (
     <div className="h-info-icon" style={{
@@ -345,6 +345,12 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
             0 2px 5px rgba(0,0,0,0.18);
           filter: brightness(0.98) saturate(0.84);
           transition: transform 240ms cubic-bezier(0.2,0.8,0.2,1), filter 240ms ease, box-shadow 240ms ease;
+        }
+        .h-info-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke-width: 2;
+          filter: drop-shadow(0 1px 1px rgba(0,0,0,0.24));
         }
         @media (hover: hover) and (pointer: fine) {
           .h-info-icon:hover, .hero-link-hover:hover .h-info-icon {

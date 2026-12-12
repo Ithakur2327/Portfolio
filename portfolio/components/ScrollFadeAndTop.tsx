@@ -23,6 +23,7 @@ export function ScrollFadeAndTop() {
   useEffect(() => {
     const footer = document.getElementById("site-footer-root");
     let observer: IntersectionObserver | null = null;
+    let boundsObserver: ResizeObserver | null = null;
     if (footer) {
       observer = new IntersectionObserver(
         ([entry]) => setFooterVisible(entry.isIntersecting),
@@ -32,15 +33,19 @@ export function ScrollFadeAndTop() {
     }
 
     let raf: number | null = null;
+    let progressEnd = 1;
+    const updateProgressEnd = () => {
+      const y = window.scrollY;
+      const footerEnd = footer
+        ? footer.getBoundingClientRect().top + y - window.innerHeight * 0.85
+        : document.documentElement.scrollHeight - window.innerHeight;
+      progressEnd = Math.max(1, footerEnd);
+      onScroll();
+    };
     const onScroll = () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         const y = window.scrollY;
-        const documentEnd = document.documentElement.scrollHeight - window.innerHeight;
-        const footerEnd = footer
-          ? footer.getBoundingClientRect().top + y - window.innerHeight * 0.85
-          : documentEnd;
-        const progressEnd = Math.max(1, footer ? footerEnd : documentEnd);
         const scrollProgress = Math.min(1, Math.max(0, y / progressEnd));
         if (progressPathRef.current) {
           progressPathRef.current.style.strokeDashoffset = String(100 * (1 - scrollProgress));
@@ -59,13 +64,19 @@ export function ScrollFadeAndTop() {
         raf = null;
       });
     };
+    boundsObserver = new ResizeObserver(updateProgressEnd);
+    boundsObserver.observe(document.documentElement);
+    if (footer) boundsObserver.observe(footer);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    onScroll();
+    window.addEventListener("resize", updateProgressEnd);
+    window.addEventListener("load", updateProgressEnd);
+    updateProgressEnd();
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", updateProgressEnd);
+      window.removeEventListener("load", updateProgressEnd);
       observer?.disconnect();
+      boundsObserver?.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);

@@ -29,7 +29,7 @@ export function QuoteBoard() {
         .qb-shell {
           width: min(calc(100% - 36px), 900px);
           margin: 0 auto;
-          padding: 18px 0 24px;
+          padding: 60px 0 24px;
         }
         .qb-card {
           position: relative;
@@ -99,7 +99,7 @@ export function QuoteBoard() {
           to { opacity: 1; transform: translate3d(0,0,0); }
         }
         @media (max-width: 480px) {
-          .qb-shell { width: calc(100% - 24px); padding: 14px 0 20px; }
+          .qb-shell { width: calc(100% - 24px); padding: 46px 0 20px; }
           .qb-card { min-height: 150px; padding: 28px 18px; border-radius: 14px; }
           .qb-quote-mark { top: 2px; font-size: 92px; }
           .qb-copy { font-size: 22px; }

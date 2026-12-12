@@ -43,7 +43,6 @@ export default function Home() {
                 <EducationSection />
                 <DotJoin />
                 <CertificationsSection />
-                <DotJoin />
                 <QuoteBoard />
               </div>
             </Panel3D>

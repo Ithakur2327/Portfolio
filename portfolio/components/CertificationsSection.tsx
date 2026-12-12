@@ -186,10 +186,10 @@ export function CertificationsSection() {
           position: relative;
           z-index: 1;
           width: 100%;
-          min-height: 86px;
+          min-height: 76px;
           padding: 0;
           display: grid;
-          grid-template-columns: 72px minmax(0,1fr) 46px;
+          grid-template-columns: 64px minmax(0,1fr) 40px;
           align-items: stretch;
           text-align: left;
           color: inherit;
@@ -208,12 +208,11 @@ export function CertificationsSection() {
           display: flex;
           align-items: center;
           justify-content: center;
-          border-right: 1px dashed var(--border);
         }
         .cert-logo {
           position: relative;
-          width: 34px;
-          height: 34px;
+          width: 30px;
+          height: 30px;
           display: grid;
           place-items: center;
           border: 1px solid rgba(var(--cert-accent),0.3);
@@ -222,8 +221,8 @@ export function CertificationsSection() {
           box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.12);
         }
         .cert-logo img {
-          width: 19px;
-          height: 19px;
+          width: 17px;
+          height: 17px;
           object-fit: contain;
           position: relative;
           z-index: 1;
@@ -240,7 +239,7 @@ export function CertificationsSection() {
         .cert-row-copy {
           min-width: 0;
           align-self: center;
-          padding: 15px 20px;
+          padding: 11px 16px;
         }
         .cert-row-title {
           display: block;
@@ -258,7 +257,7 @@ export function CertificationsSection() {
           display: flex;
           align-items: center;
           flex-wrap: wrap;
-          gap: 0;
+          gap: 8px;
           margin-top: 5px;
           color: var(--text-secondary);
           font-family: ${SF};
@@ -266,11 +265,8 @@ export function CertificationsSection() {
           line-height: 1.35;
         }
         .cert-row-meta span {
-          padding: 0 10px;
-          border-right: 1px solid var(--border);
+          padding: 0;
         }
-        .cert-row-meta span:first-child { padding-left: 0; }
-        .cert-row-meta span:last-child { border-right: 0; }
         .cert-row-meta .cert-kind {
           color: var(--text-muted);
         }
@@ -293,20 +289,18 @@ export function CertificationsSection() {
           }
         }
         .cert-details {
-          position: absolute;
-          top: calc(100% - 1px);
-          left: 72px;
-          right: 0;
-          z-index: 3;
+          position: static;
+          display: grid;
+          grid-template-rows: 0fr;
           opacity: 0;
           visibility: hidden;
           pointer-events: none;
           transform: translate3d(0, -6px, 0) scale(0.99);
-          transform-origin: top left;
-          transition: opacity 180ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-            visibility 0s linear 240ms;
+          transition: grid-template-rows 260ms cubic-bezier(0.2,0.8,0.2,1), opacity 180ms ease,
+            transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
         }
         .cert-row.is-expanded .cert-details {
+          grid-template-rows: 1fr;
           opacity: 1;
           visibility: visible;
           pointer-events: auto;
@@ -315,6 +309,7 @@ export function CertificationsSection() {
         }
         @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
           .cert-row:hover .cert-details {
+            grid-template-rows: 1fr;
             opacity: 1;
             visibility: visible;
             pointer-events: auto;
@@ -322,8 +317,9 @@ export function CertificationsSection() {
             transition-delay: 0s;
           }
         }
-        .cert-details-inner { position: relative; z-index: 1; }
+        .cert-details-inner { position: relative; min-height: 0; overflow: hidden; }
         .cert-details-content {
+          margin-left: 64px;
           padding: 8px 18px 10px;
           border: 1px solid rgba(var(--cert-accent),0.28);
           border-radius: 0 0 9px 9px;
@@ -343,36 +339,22 @@ export function CertificationsSection() {
           font: 9px ${MONO};
           letter-spacing: 0.08em;
         }
-        @keyframes cert-detail-pop {
-          from { opacity: 0; transform: translate3d(0,-5px,0); }
-          to { opacity: 1; transform: translate3d(0,0,0); }
-        }
         ${mq.navCollapse} { .edu-inner { padding: 22px 16px 22px; } }
         ${mq.mobile} {
           .edu-inner { padding: 18px 8px 18px; }
           .edu-sec-title { font-size: 22px; }
           .cert-archive-note { padding: 5px 7px; font-size: 8px; }
           .edu-sec-divider { margin-bottom: 18px; }
-          .cert-row-trigger { min-height: 78px; grid-template-columns: 56px minmax(0,1fr) 34px; }
-          .cert-logo { width: 30px; height: 30px; border-radius: 8px; }
-          .cert-logo img { width: 18px; height: 18px; }
-          .cert-row-copy { padding: 12px 12px; }
+          .cert-row-trigger { min-height: 68px; grid-template-columns: 52px minmax(0,1fr) 32px; }
+          .cert-logo { width: 26px; height: 26px; border-radius: 7px; }
+          .cert-logo img { width: 15px; height: 15px; }
+          .cert-row-copy { padding: 9px 10px; }
           .cert-row-title { font-size: 14px; white-space: normal; }
-          .cert-row-meta { font-size: 11px; margin-top: 4px; }
-          .cert-row-meta span { padding: 0 7px; }
+          .cert-row-meta { font-size: 11px; margin-top: 3px; gap: 6px; }
         }
         @media (hover: none), ${cond.tabletSplitDown} {
-          .cert-details {
-            position: static;
-            display: none;
-            transform: none;
-          }
-          .cert-row.is-expanded .cert-details {
-            display: block;
-            animation: cert-detail-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          }
           .cert-details-content {
-            margin-left: 56px;
+            margin-left: 52px;
             padding: 7px 12px 9px;
           }
           .cert-details-copy { font-size: 11.5px; }
