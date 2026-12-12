@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useReveal } from "./useReveal";
 import { SectionTitleIcon } from "./SectionIcon";
-import { mq } from "@/lib/breakpoints";
+import { cond, mq } from "@/lib/breakpoints";
 
 const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif";
 const MONO = "'Geist Mono', monospace";
@@ -174,7 +174,7 @@ export function CertificationsSection() {
           border-color: rgba(var(--cert-accent), 0.32);
         }
         .cert-row.is-expanded::before { opacity: 1; }
-        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+        @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
           .cert-row:hover {
             z-index: 2;
             background: var(--bg-secondary);
@@ -286,7 +286,7 @@ export function CertificationsSection() {
           color: rgb(var(--cert-accent));
           transform: rotate(180deg);
         }
-        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+        @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
           .cert-row:hover .cert-row-arrow {
             color: rgb(var(--cert-accent));
             transform: rotate(180deg);
@@ -313,7 +313,7 @@ export function CertificationsSection() {
           transform: translate3d(0, 0, 0) scale(1);
           transition-delay: 0s;
         }
-        @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+        @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
           .cert-row:hover .cert-details {
             opacity: 1;
             visibility: visible;
@@ -360,6 +360,8 @@ export function CertificationsSection() {
           .cert-row-title { font-size: 14px; white-space: normal; }
           .cert-row-meta { font-size: 11px; margin-top: 4px; }
           .cert-row-meta span { padding: 0 7px; }
+        }
+        @media (hover: none), ${cond.tabletSplitDown} {
           .cert-details {
             position: static;
             display: none;

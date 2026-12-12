@@ -111,15 +111,17 @@ function LiveClock() {
 
 function IBox({color, children}:{color?:string; children:React.ReactNode}) {
   const tint = color ?? "var(--text-muted)";
+  const iconColor = color
+    ? `color-mix(in srgb, ${color} 58%, var(--text-secondary))`
+    : tint;
   return (
-    <div style={{
+    <div className="h-info-icon" style={{
+      position:"relative",
       width:34, height:34, borderRadius:8,
-      background: `linear-gradient(145deg, color-mix(in srgb, white 14%, ${tint}) 0%, color-mix(in srgb, var(--bg-secondary) 88%, ${tint}) 48%, color-mix(in srgb, var(--bg-card) 94%, ${tint}) 100%)`,
-      border:`1px solid color-mix(in srgb, ${tint} 45%, var(--border))`,
+      background: `radial-gradient(circle at 24% 16%, rgba(255,255,255,0.12), transparent 48%), linear-gradient(145deg, color-mix(in srgb, white 10%, ${iconColor}) 0%, color-mix(in srgb, var(--bg-secondary) 88%, ${iconColor}) 48%, color-mix(in srgb, var(--bg-card) 94%, ${iconColor}) 100%)`,
+      border:`1px solid color-mix(in srgb, ${iconColor} 50%, var(--border))`,
       display:"flex", alignItems:"center", justifyContent:"center",
-      color: color ?? "var(--text-muted)", flexShrink:0,
-      boxShadow:"inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -2px 3px rgba(0,0,0,0.14), 0 2px 5px rgba(0,0,0,0.14)",
-      filter:"brightness(0.92) saturate(0.9)",
+      color: iconColor, flexShrink:0,
     }}>{children}</div>
   );
 }
@@ -336,6 +338,25 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           max-width: ${CW};
           margin-left: auto;
           margin-right: auto;
+        }
+        .h-info-icon {
+          overflow: hidden;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -2px 3px rgba(0,0,0,0.18),
+            0 2px 5px rgba(0,0,0,0.18);
+          filter: brightness(0.98) saturate(0.84);
+          transition: transform 240ms cubic-bezier(0.2,0.8,0.2,1), filter 240ms ease, box-shadow 240ms ease;
+        }
+        @media (hover: hover) and (pointer: fine) {
+          .h-info-icon:hover, .hero-link-hover:hover .h-info-icon {
+            transform: perspective(140px) rotateX(4deg) rotateY(-5deg) translateY(-1px) scale(1.04);
+            filter: brightness(1.04) saturate(0.96);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.16),
+              0 5px 9px rgba(0,0,0,0.23);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .h-info-icon { transition: none; }
+          .h-info-icon:hover, .hero-link-hover:hover .h-info-icon { transform: none; }
         }
 
         .h-info-pad {
