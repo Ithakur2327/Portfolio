@@ -162,8 +162,6 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
         .intro-flip-avatar {
           position: fixed;
           overflow: hidden;
-          border: 1.5px solid var(--border);
-          background: var(--bg-base);
           box-shadow: 0 12px 40px -8px rgba(0,0,0,0.35);
           /* Only transform ever animates (see the file-level comment for
              why) — top/left/width/height/border-radius are all set once,
@@ -175,10 +173,16 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
           transform-origin: 0 0;
           will-change: transform;
         }
-        .intro-flip-avatar img {
-          width: 92%; height: 92%; object-fit: contain; object-position: center bottom; display: block;
+        .intro-flip-avatar::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border: 1px solid var(--border);
+          border-radius: inherit;
+          background: url("${src}") center bottom / 92% 92% no-repeat;
+          background-color: ${isDark ? "#030303" : "#65bde0"};
         }
-        html.light .intro-flip-avatar img { filter: brightness(0.94) saturate(1.04); }
+        html.light .intro-flip-avatar::before { filter: brightness(0.94) saturate(1.04); }
 
         @media (prefers-reduced-motion: reduce) {
           .intro-overlay { transition: none !important; }
@@ -197,9 +201,6 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
             borderRadius: rects.target.radius,
           }}
         >
-          
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" />
         </div>
       )}
     </div>

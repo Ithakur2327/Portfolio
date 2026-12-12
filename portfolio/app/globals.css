@@ -402,11 +402,20 @@ html.intro-active #hero-avatar-anchor { opacity: 0; pointer-events: none; }
 .intro-shell-imgwrap {
   position: absolute; inset: 3px; border-radius: 50%;
   overflow: hidden; z-index: 1;
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   background: var(--bg-base);
 }
+.intro-shell-imgwrap::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: #030303; z-index: 0;
+}
+html.light .intro-shell-imgwrap::before {
+  background: #65bde0; filter: brightness(0.94) saturate(1.04);
+}
 .intro-shell-imgwrap img {
-  width: 92%; height: 92%; object-fit: contain; object-position: center bottom; display: block;
+  position: absolute; inset: 0; margin: auto;
+  width: 92%; height: 92%; object-fit: contain; object-position: center bottom;
+  display: block; z-index: 1;
 }
 html.light .intro-shell-imgwrap img { filter: brightness(0.94) saturate(1.04); }
 .intro-shell-dots { display: flex; align-items: center; gap: 6px; }

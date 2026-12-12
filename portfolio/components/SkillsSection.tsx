@@ -149,6 +149,8 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
 
     let cancelled = false;
     let cleanup: (() => void) | null = null;
+    let deferredScrollY = window.scrollY;
+    let deferredScrollDelta = 0;
 
     const start = async () => {
       if (cancelled) return;
@@ -201,7 +203,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
       el.style.left = "0px";
       el.style.top = "0px";
       el.style.margin = "0";
-      el.style.transform = `translate3d(${Math.round(body.position.x)}px, ${Math.round(body.position.y)}px, 0) translate(-50%, -50%)`;
+      el.style.transform = `translate3d(${body.position.x}px, ${body.position.y}px, 0) translate(-50%, -50%)`;
     });
 
     type MouseHandlers = Matter.Mouse & {
@@ -262,6 +264,9 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
 
     let rafId = 0;
     let lastTime = performance.now();
+    let lastScrollY = window.scrollY;
+    let pendingScrollDelta = deferredScrollDelta;
+    deferredScrollDelta = 0;
     let running = true;
     const wake = () => {
       if (running) return;
@@ -270,11 +275,33 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
       rafId = requestAnimationFrame(tick);
     };
     wakeRef.current = wake;
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const delta = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
+      if (!delta || !inViewRef.current || themePausedRef.current) return;
+      pendingScrollDelta = Math.max(-120, Math.min(120, pendingScrollDelta + delta));
+      wake();
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
     const tick = (time: number) => {
       if (!inViewRef.current || themePausedRef.current) {
+        pendingScrollDelta = 0;
         lastTime = time;
         running = false;
         return;
+      }
+
+      if (pendingScrollDelta) {
+        const impulse = Math.max(-2.4, Math.min(2.4, -pendingScrollDelta * 0.02));
+        pendingScrollDelta = 0;
+        pieces.forEach(({ body }, i) => {
+          if (body.isSleeping) Sleeping.set(body, false);
+          const variation = 0.85 + (i % 4) * 0.1;
+          const velocityY = Math.max(-4.5, Math.min(4.5, body.velocity.y + impulse * variation));
+          Body.setVelocity(body, { x: body.velocity.x, y: velocityY });
+        });
       }
 
       const anyAwake = pieces.some(p => !p.body.isSleeping) || !!mouseConstraint.body || pointerDownRef.current;
@@ -310,9 +337,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
           Body.setPosition(body, { x: clampedX, y: clampedY });
           Body.setVelocity(body, { x: body.velocity.x * 0.3, y: Math.min(body.velocity.y, 0) });
         }
-        const px = Math.round(body.position.x);
-        const py = Math.round(body.position.y);
-        el.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+        el.style.transform = `translate3d(${body.position.x}px, ${body.position.y}px, 0) translate(-50%, -50%)`;
       });
       rafId = requestAnimationFrame(tick);
     };
@@ -336,6 +361,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
 
       cleanup = () => {
         window.removeEventListener("resize", handleResize);
+        window.removeEventListener("scroll", handleScroll);
         box.removeEventListener("pointerdown", handlePointerDown);
         box.removeEventListener("pointermove", handlePointerMove);
         box.removeEventListener("pointerup", handlePointerEnd);
@@ -357,6 +383,12 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
       void start().catch(error => console.error("Unable to initialize skill physics", error));
     };
     const deferStart = () => {
+      const currentScrollY = window.scrollY;
+      deferredScrollDelta = Math.max(
+        -120,
+        Math.min(120, deferredScrollDelta + currentScrollY - deferredScrollY),
+      );
+      deferredScrollY = currentScrollY;
       if (started) return;
       clearTimeout(timer);
       timer = setTimeout(startWhenIdle, 200 + index * 120);
@@ -480,7 +512,7 @@ export function SkillsSection() {
           border-radius: 12px; border: 1px solid;
           background: linear-gradient(180deg, #f9fafb 0%, #e7eaee 36%, #dfe3e8 100%);
           position: relative; z-index: 1;
-          cursor: grab; touch-action: none;
+          cursor: grab; touch-action: pan-y pinch-zoom;
           user-select: none; -webkit-user-select: none;
           backface-visibility: hidden;
           -webkit-backface-visibility: hidden;
@@ -557,7 +589,7 @@ export function SkillsSection() {
           .falling-icons-flow { padding: 18px 12px; gap: 8px; }
           .falling-icon-chip {
             width: 54px; height: 58px; border-radius: 12px; gap: 4px; padding: 6px 4px 6px;
-              cursor: grab; touch-action: none;
+              cursor: grab; touch-action: pan-y pinch-zoom;
               background: linear-gradient(180deg, #f9fafb 0%, #e7eaee 36%, #dfe3e8 100%);
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -4px 0 rgba(0,0,0,0.08), 0 8px 10px -12px rgba(0,0,0,0.38), 0 0 0 1px rgba(255,255,255,0.25);
           }
