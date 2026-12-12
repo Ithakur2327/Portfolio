@@ -41,6 +41,8 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
       return;
     }
 
+    let exitFrame = 0;
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
     let already = false;
     try {
       already = sessionStorage.getItem(SESSION_KEY) === "1";
@@ -77,12 +79,14 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
         document.getElementById("intro-shell")?.remove();
         setNoTarget(true);
         setPhase("flying");
-        setExiting(true);
-        setTimeout(() => {
-          document.documentElement.classList.remove("intro-active");
-          window.dispatchEvent(new Event("intro:complete"));
-          setPhase("done");
-        }, BACKDROP_FADE_MS);
+        exitFrame = requestAnimationFrame(() => {
+          setExiting(true);
+          fadeTimer = setTimeout(() => {
+            document.documentElement.classList.remove("intro-active");
+            window.dispatchEvent(new Event("intro:complete"));
+            setPhase("done");
+          }, BACKDROP_FADE_MS);
+        });
         return;
       }
       const start = readRect(shellAvatar);
@@ -90,11 +94,13 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
       document.getElementById("intro-shell")?.remove();
       setRects({ start, target: targetRect });
       setPhase("flying");
-      setExiting(true);
+      exitFrame = requestAnimationFrame(() => setExiting(true));
     }, LOADING_MS);
 
     return () => {
       clearTimeout(t1);
+      cancelAnimationFrame(exitFrame);
+      if (fadeTimer) clearTimeout(fadeTimer);
       document.documentElement.classList.remove("intro-active");
     };
   }, []);
@@ -142,25 +148,26 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
       <style suppressHydrationWarning>{`
         .intro-overlay {
           position: fixed; inset: 0; z-index: 100000;
-          /* Matches #intro-shell's own backdrop exactly (see globals.css)
-             so the very first frame this renders is visually identical to
-             what the shell was already showing — the fade to transparent
-             only starts once "exiting" flips true a frame later. */
+          isolation: isolate;
+          pointer-events: none;
+        }
+        .intro-overlay::before {
+          content: "";
+          position: absolute; inset: 0; z-index: 0;
+          /* Matches #intro-shell's backdrop; opacity-only fade keeps the
+             full-screen blur out of the per-frame animation work. */
           background: color-mix(in srgb, var(--bg-base) 45%, transparent);
           backdrop-filter: blur(14px) saturate(130%);
           -webkit-backdrop-filter: blur(14px) saturate(130%);
-          pointer-events: none;
-          transition: background-color ${BACKDROP_FADE_MS}ms ease, backdrop-filter ${BACKDROP_FADE_MS}ms ease,
-                      -webkit-backdrop-filter ${BACKDROP_FADE_MS}ms ease;
+          opacity: 1;
+          will-change: opacity;
+          transition: opacity ${BACKDROP_FADE_MS}ms ease;
         }
-        .intro-overlay--exit {
-          background: transparent;
-          backdrop-filter: blur(0px);
-          -webkit-backdrop-filter: blur(0px);
-        }
+        .intro-overlay--exit::before { opacity: 0; }
 
         .intro-flip-avatar {
           position: fixed;
+          z-index: 1;
           overflow: hidden;
           box-shadow: 0 12px 40px -8px rgba(0,0,0,0.35);
           /* Only transform ever animates (see the file-level comment for
@@ -185,7 +192,7 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
         html.light .intro-flip-avatar::before { filter: brightness(0.94) saturate(1.04); }
 
         @media (prefers-reduced-motion: reduce) {
-          .intro-overlay { transition: none !important; }
+          .intro-overlay::before { transition: none !important; }
         }
       `}</style>
 

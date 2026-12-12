@@ -376,7 +376,7 @@ html.intro-active #hero-avatar-anchor { opacity: 0; pointer-events: none; }
   background: color-mix(in srgb, var(--bg-base) 94%, transparent);
 }
 .intro-shell-avatar {
-  width: 84px; height: 84px; border-radius: 50%;
+  width: 96px; height: 96px; border-radius: 50%;
   position: relative;
   animation: intro-shell-breathe 1.8s ease-in-out infinite;
 }
@@ -400,7 +400,7 @@ html.intro-active #hero-avatar-anchor { opacity: 0; pointer-events: none; }
 }
 @keyframes intro-shell-ring-spin { to { transform: rotate(360deg); } }
 .intro-shell-imgwrap {
-  position: absolute; inset: 3px; border-radius: 50%;
+  position: absolute; inset: 0; border-radius: 50%;
   overflow: hidden; z-index: 1;
   border: 1px solid var(--border);
   background: var(--bg-base);
