@@ -5,8 +5,8 @@ typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const SESSION_KEY = "introPlayed:v1";
 const LOADING_MS = 1200;
-const FLIGHT_MS = 550; 
-const BACKDROP_FADE_MS = 480; 
+const FLIGHT_MS = 850;
+const BACKDROP_FADE_MS = 800;
 
 let introHasRunThisPageLoad = false;
 
@@ -132,7 +132,7 @@ export function IntroLoader({ avatarVersion }: { avatarVersion?: string }) {
 
     const anim = el.animate(
       [{ transform: fromTransform }, { transform: toTransform }],
-      { duration: FLIGHT_MS, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+      { duration: FLIGHT_MS, easing: "cubic-bezier(0.42, 0, 0.58, 1)", fill: "forwards" },
     );
     anim.addEventListener("finish", land);
     anim.addEventListener("cancel", land);
