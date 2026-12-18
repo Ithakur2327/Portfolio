@@ -6,6 +6,7 @@ import { IntroLoader } from "@/components/IntroLoader";
 import OnekoCatLoader from "@/components/OnekoCatLoader";
 import { Navbar } from "@/components/Navbar";
 import ClickSpark from "@/components/ClickSpark";
+import { Snowfall } from "@/components/Snowfall";
 import { getAvatarVersion } from "@/lib/avatar";
 import "./globals.css";
 
@@ -220,6 +221,7 @@ export default function RootLayout({
             {/* One-time landing sequence: avatar + dots → flies into the
                 hero section and settles. See components/IntroLoader.tsx */}
             <IntroLoader avatarVersion={avatarVersion} />
+            <Snowfall />
           </PdfModalProvider>
         </ThemeProvider>
       </body>
