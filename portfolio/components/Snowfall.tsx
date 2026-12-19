@@ -90,8 +90,9 @@ export function Snowfall() {
     let windChangeIn = 0;
     let pointerX = -Infinity;
     let pointerY = -Infinity;
-    let pointerPinned = false;
-    let pointerActiveUntil = 0;
+    let pointerBrushUntil = 0;
+    let pointerWindTarget = 0;
+    let pointerWindUntil = 0;
     let pointerVelocityX = 0;
     let pointerVelocityY = 0;
     let previousPointerX = -Infinity;
@@ -118,7 +119,7 @@ export function Snowfall() {
       blurCanvas.width = Math.max(1, Math.ceil(width / 10));
       blurCanvas.height = Math.max(1, Math.ceil(height / 10));
 
-      const count = Math.min(160, Math.max(44, Math.round((width * height) / 11000)));
+      const count = Math.min(220, Math.max(72, Math.round((width * height) / 8500)));
       flakes = Array.from({ length: count }, () => createSnowflake(width, height));
       surfacesDirty = true;
     };
@@ -297,15 +298,16 @@ export function Snowfall() {
 
       windChangeIn -= delta;
       if (windChangeIn <= 0) {
-        targetWind = (Math.random() - 0.5) * 64;
+        targetWind = (Math.random() - 0.5) * 24;
         windChangeIn = 4 + Math.random() * 4;
       }
-      wind += (targetWind - wind) * Math.min(delta * 0.3, 1);
+      const pointerWind = time < pointerWindUntil ? pointerWindTarget : 0;
+      const windTarget = targetWind * 0.35 + pointerWind;
+      wind += (windTarget - wind) * Math.min(delta * 2.4, 1);
       context.clearRect(0, 0, width, height);
       blurContext.clearRect(0, 0, blurCanvas.width, blurCanvas.height);
 
-      const pointerActive = pointerPinned || time < pointerActiveUntil;
-      drawSnowCaps(pointerActive, delta);
+      drawSnowCaps(time < pointerBrushUntil, delta);
       pointerVelocityX *= Math.exp(-delta * 6);
       pointerVelocityY *= Math.exp(-delta * 6);
 
@@ -446,25 +448,25 @@ export function Snowfall() {
     const handlePointerMove = (event: PointerEvent) => {
       updatePointer(event);
       if (event.pointerType === "mouse" || event.pointerType === "pen") {
-        pointerPinned = true;
-      } else {
-        pointerActiveUntil = performance.now() + 500;
+        pointerWindTarget = Math.max(-80, Math.min(80, pointerVelocityX * 0.2));
+        pointerWindUntil = performance.now() + 240;
       }
     };
     const handlePointerDown = (event: PointerEvent) => {
       updatePointer(event);
+      pointerBrushUntil = performance.now() + 900;
       if (event.pointerType === "mouse" || event.pointerType === "pen") {
-        pointerPinned = true;
+        pointerWindTarget = Math.max(-80, Math.min(80, pointerVelocityX * 0.2));
+        pointerWindUntil = performance.now() + 240;
       }
-      pointerActiveUntil = performance.now() + 900;
     };
     const handlePointerUp = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
-        pointerActiveUntil = performance.now() + 500;
+        pointerBrushUntil = performance.now() + 500;
       }
     };
     const handlePointerLeave = () => {
-      pointerPinned = false;
+      pointerBrushUntil = 0;
       pointerVelocityX = 0;
       pointerVelocityY = 0;
     };
