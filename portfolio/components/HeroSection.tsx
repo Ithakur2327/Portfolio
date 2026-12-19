@@ -273,6 +273,7 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           flex-direction: row;
           align-items: stretch;
           overflow: hidden;
+          min-height: 140px;
           --h-avatar-w: 121px;
         }
 
@@ -475,13 +476,13 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           }
           .h-social { padding: 16px 26px 16px 46px !important; justify-content: flex-start !important; }
           .h-profile {
-            min-height: calc(clamp(200px, 29vw, 270px) - 14px) !important;
+            min-height: calc(clamp(200px, 29vw, 270px) + 6px) !important;
           }
         }
 
         ${mq.laptopNarrow} {
           .h-profile {
-            min-height: calc(clamp(198px, 22vw, 225px) - 14px) !important;
+            min-height: calc(clamp(198px, 22vw, 225px) + 6px) !important;
             --h-avatar-w: calc(clamp(148px, 16vw, 166px) + 1px);
           }
           .h-avatar {
@@ -506,7 +507,10 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
         }
 
         ${mq.laptopWide} {
-          .h-profile { --h-avatar-w: calc(clamp(118px, calc(320px - 12.8vw), 166px) + 1px); }
+          .h-profile {
+            --h-avatar-w: calc(clamp(118px, calc(320px - 12.8vw), 166px) + 1px);
+            min-height: calc(clamp(118px, calc(320px - 12.8vw), 166px) + 20px);
+          }
           .h-avatar {
             width: clamp(118px, calc(320px - 12.8vw), 166px) !important;
             min-width: clamp(118px, calc(320px - 12.8vw), 166px) !important;
@@ -525,7 +529,11 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
         }
 
         ${mq.mobile} {
-          .h-profile { flex-direction: row !important; --h-avatar-w: calc(clamp(90px, calc(43px + 15.6vw), 135px) + 1px); }
+          .h-profile {
+            flex-direction: row !important;
+            min-height: calc(clamp(90px, calc(43px + 15.6vw), 135px) + 20px);
+            --h-avatar-w: calc(clamp(90px, calc(43px + 15.6vw), 135px) + 1px);
+          }
 
           .h-avatar {
             width: clamp(90px, calc(43px + 15.6vw), 135px) !important;
