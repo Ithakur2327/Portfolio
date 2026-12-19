@@ -163,7 +163,9 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
       if (cancelled) return;
       const { Engine, World, Bodies, Body, Mouse, MouseConstraint, Events, Sleeping } = MatterLib;
 
-      let rect = box.getBoundingClientRect();
+      const flow = box.querySelector<HTMLDivElement>(".falling-icons-flow");
+      if (!flow) return;
+      let rect = flow.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
     const pointerDownRef = { current: false };
@@ -347,21 +349,76 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
     const handleResize = () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (!box) return;
-        rect = box.getBoundingClientRect();
-        World.remove(engine.world, [floor, leftWall, rightWall, ceiling]);
+        const nextRect = flow.getBoundingClientRect();
+        if (
+          nextRect.width <= 0 ||
+          nextRect.height <= 0 ||
+          (Math.abs(nextRect.width - rect.width) < 0.5 &&
+            Math.abs(nextRect.height - rect.height) < 0.5)
+        ) {
+          return;
+        }
+
+        const scaleX = nextRect.width / rect.width;
+        const scaleY = nextRect.height / rect.height;
+        World.remove(engine.world, [
+          floor,
+          leftWall,
+          rightWall,
+          ceiling,
+          ...pieces.map(piece => piece.body),
+        ]);
+        rect = nextRect;
         floor      = Bodies.rectangle(rect.width / 2, rect.height + 24, rect.width, 48, wallOpts);
         leftWall   = Bodies.rectangle(-24, rect.height / 2, 48, rect.height, wallOpts);
         rightWall  = Bodies.rectangle(rect.width + 24, rect.height / 2, 48, rect.height, wallOpts);
         ceiling    = Bodies.rectangle(rect.width / 2, -24, rect.width, 48, wallOpts);
-        World.add(engine.world, [floor, leftWall, rightWall, ceiling]);
+        for (const piece of pieces) {
+          const chipRect = piece.el.getBoundingClientRect();
+          const hw = chipRect.width / 2;
+          const hh = chipRect.height / 2;
+          const x = Math.min(
+            Math.max(piece.body.position.x * scaleX, hw),
+            Math.max(hw, rect.width - hw),
+          );
+          const y = Math.min(
+            Math.max(piece.body.position.y * scaleY, hh),
+            Math.max(hh, rect.height - hh),
+          );
+          const body = Bodies.rectangle(x, y, chipRect.width, chipRect.height, {
+            restitution: 0.4,
+            frictionAir: 0.02,
+            friction: 0.3,
+            chamfer: { radius: 10 },
+            inertia: Infinity,
+          });
+          Body.setVelocity(body, piece.body.velocity);
+          Sleeping.set(body, false);
+          piece.body = body;
+          piece.hw = hw;
+          piece.hh = hh;
+          piece.awake = false;
+          piece.el.style.willChange = "auto";
+          piece.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        }
+        World.add(engine.world, [
+          floor,
+          leftWall,
+          rightWall,
+          ceiling,
+          ...pieces.map(piece => piece.body),
+        ]);
+        wake();
       }, 150);
     };
     window.addEventListener("resize", handleResize);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(flow);
 
       cleanup = () => {
         window.removeEventListener("resize", handleResize);
         window.removeEventListener("scroll", handleScroll);
+        resizeObserver.disconnect();
         box.removeEventListener("pointerdown", handlePointerDown);
         box.removeEventListener("pointermove", handlePointerMove);
         box.removeEventListener("pointerup", handlePointerEnd);
@@ -494,7 +551,8 @@ export function SkillsSection() {
           border-color: rgba(212, 175, 55, 0.65);
         }
         .falling-icons-flow {
-          position: relative;
+          position: absolute;
+          inset: 0;
           z-index: 1;
           display: grid;
           grid-template-columns: repeat(6, minmax(0, 1fr));

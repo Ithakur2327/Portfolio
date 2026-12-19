@@ -19,6 +19,7 @@ type SnowSurface = {
   y: number;
   width: number;
   depth: Float32Array;
+  snowBins: number;
   isAvatar: boolean;
   position: "fixed" | "sticky" | "flow";
 };
@@ -172,6 +173,10 @@ export function Snowfall() {
           depth = new Float32Array(binCount);
           surfaceDepths.set(element, depth);
         }
+        let snowBins = 0;
+        for (const amount of depth) {
+          if (amount > 0.08) snowBins += 1;
+        }
 
         nextSurfaces.push({
           element,
@@ -179,6 +184,7 @@ export function Snowfall() {
           y: rect.top,
           width: rect.width,
           depth,
+          snowBins,
           isAvatar,
           position:
             style.position === "fixed"
@@ -200,10 +206,12 @@ export function Snowfall() {
       for (const surface of surfaces) {
         if (
           pointerActive &&
+          surface.snowBins > 0 &&
           pointerX >= surface.x - 38 &&
           pointerX <= surface.x + surface.width + 38
         ) {
           for (let bin = 0; bin < surface.depth.length; bin += 1) {
+            if (surface.depth[bin] <= 0.08) continue;
             const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
             if (!isSurfacePointAllowed(surface, x)) continue;
             const y = getSurfaceY(surface, x) - surface.depth[bin] / 2;
@@ -213,7 +221,13 @@ export function Snowfall() {
                 surface.depth[bin],
                 delta * 14 * (1 - distance / 38),
               );
-              surface.depth[bin] -= removed;
+              const nextDepth = surface.depth[bin] - removed;
+              if (nextDepth <= 0.08) {
+                surface.depth[bin] = 0;
+                surface.snowBins -= 1;
+              } else {
+                surface.depth[bin] = nextDepth;
+              }
               if (removed > 0.04 && shedParticles.length < MAX_SHED_PARTICLES) {
                 shedParticles.push({
                   x,
@@ -229,7 +243,7 @@ export function Snowfall() {
           }
         }
 
-        if (!surface.depth.some((depth) => depth > 0.08)) continue;
+        if (surface.snowBins === 0) continue;
 
         const gradient = context.createLinearGradient(0, surface.y - 8, 0, surface.y);
         gradient.addColorStop(0, "rgba(248, 251, 255, 0.98)");
@@ -269,6 +283,7 @@ export function Snowfall() {
           const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
           if (!isSurfacePointAllowed(surface, x)) continue;
           surface.depth[bin] = 0;
+          surface.snowBins -= 1;
           shedParticles.push({
             x,
             y: getSurfaceY(surface, x) - depth,
@@ -328,6 +343,8 @@ export function Snowfall() {
         ] ?? [];
         for (const surface of bucket) {
           if (nextX < surface.x || nextX > surface.x + surface.width) continue;
+          const maximumSurfaceY = surface.y + (surface.isAvatar ? surface.width / 2 : 0);
+          if (nextY + flake.radius < surface.y - 8 || flake.y > maximumSurfaceY) continue;
 
           const bin = Math.min(
             surface.depth.length - 1,
@@ -349,21 +366,16 @@ export function Snowfall() {
 
         if (landingSurface && landingBin >= 0) {
           const deposit = flake.radius > 1.8 ? 3.4 : 2.2;
-          landingSurface.depth[landingBin] = Math.min(
-            8,
-            landingSurface.depth[landingBin] + deposit,
-          );
+          const addSnow = (bin: number, amount: number) => {
+            if (landingSurface.depth[bin] <= 0.08) landingSurface.snowBins += 1;
+            landingSurface.depth[bin] = Math.min(8, landingSurface.depth[bin] + amount);
+          };
+          addSnow(landingBin, deposit);
           if (landingBin > 0) {
-            landingSurface.depth[landingBin - 1] = Math.min(
-              8,
-              landingSurface.depth[landingBin - 1] + deposit * 0.28,
-            );
+            addSnow(landingBin - 1, deposit * 0.28);
           }
           if (landingBin < landingSurface.depth.length - 1) {
-            landingSurface.depth[landingBin + 1] = Math.min(
-              8,
-              landingSurface.depth[landingBin + 1] + deposit * 0.28,
-            );
+            addSnow(landingBin + 1, deposit * 0.28);
           }
           Object.assign(flake, createSnowflake(width, height, true));
           continue;
