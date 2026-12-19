@@ -35,6 +35,7 @@ type ShedParticle = {
 
 const SURFACE_BIN_SIZE = 4;
 const SURFACE_BUCKET_SIZE = 64;
+const MAX_SHED_PARTICLES = 180;
 
 function getSurfaceY(surface: SnowSurface, x: number): number {
   if (!surface.isAvatar) return surface.y;
@@ -206,13 +207,13 @@ export function Snowfall() {
             if (!isSurfacePointAllowed(surface, x)) continue;
             const y = getSurfaceY(surface, x) - surface.depth[bin] / 2;
             const distance = Math.hypot(x - pointerX, y - pointerY);
-            if (distance < 38 && shedParticles.length < 180) {
+            if (distance < 38 && shedParticles.length < MAX_SHED_PARTICLES) {
               const removed = Math.min(
                 surface.depth[bin],
                 delta * 14 * (1 - distance / 38),
               );
               surface.depth[bin] -= removed;
-              if (removed > 0.04 && shedParticles.length < 180) {
+              if (removed > 0.04 && shedParticles.length < MAX_SHED_PARTICLES) {
                 shedParticles.push({
                   x,
                   y: getSurfaceY(surface, x) - surface.depth[bin],
@@ -253,6 +254,29 @@ export function Snowfall() {
             context.fill();
             runStart = -1;
           }
+        }
+      }
+    };
+
+    const shedAccumulatedSnow = () => {
+      for (const surface of surfaces) {
+        for (let bin = 0; bin < surface.depth.length; bin += 1) {
+          if (shedParticles.length >= MAX_SHED_PARTICLES) return;
+          const depth = surface.depth[bin];
+          if (depth <= 0.08) continue;
+
+          const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
+          if (!isSurfacePointAllowed(surface, x)) continue;
+          surface.depth[bin] = 0;
+          shedParticles.push({
+            x,
+            y: getSurfaceY(surface, x) - depth,
+            vx: (Math.random() - 0.5) * 32,
+            vy: 16 + Math.random() * 28,
+            radius: 0.65 + Math.random() * 1.15,
+            life: 0.75 + Math.random() * 0.5,
+            opacity: 0.5 + Math.random() * 0.45,
+          });
         }
       }
     };
@@ -446,6 +470,7 @@ export function Snowfall() {
     };
     const handleScroll = (event: Event) => {
       const now = performance.now();
+      const newScrollBurst = now >= scrollPauseUntil;
       const target = event.target;
       if (
         target === document ||
@@ -478,6 +503,7 @@ export function Snowfall() {
         }
       }
 
+      if (newScrollBurst) shedAccumulatedSnow();
       rebuildSurfaceBuckets();
       surfacesDirty = true;
       scrollPauseUntil = now + 180;
