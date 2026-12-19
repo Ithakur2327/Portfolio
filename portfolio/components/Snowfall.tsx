@@ -20,6 +20,7 @@ type SnowSurface = {
   width: number;
   depth: Float32Array;
   isAvatar: boolean;
+  position: "fixed" | "sticky" | "flow";
 };
 
 type ShedParticle = {
@@ -96,6 +97,8 @@ export function Snowfall() {
     let previousPointerY = -Infinity;
     let previousPointerTime = 0;
     let scrollPauseUntil = 0;
+    let previousWindowScrollX = window.scrollX;
+    let previousWindowScrollY = window.scrollY;
     let surfacesDirty = true;
     let flakes: Snowflake[] = [];
     let surfaces: SnowSurface[] = [];
@@ -138,10 +141,11 @@ export function Snowfall() {
 
     const refreshSurfaces = (time: number) => {
       const nextSurfaces: SnowSurface[] = [];
-      const candidates = document.querySelectorAll("img, svg, button, a, #hero-avatar-anchor");
+      const candidates = document.querySelectorAll("img, button, a, #hero-avatar-anchor");
 
       for (const element of candidates) {
         if (element === canvas || element === blurCanvas) continue;
+        if (element instanceof HTMLImageElement && element.closest("a, button")) continue;
 
         const isAvatar = element.id === "hero-avatar-anchor";
         const rect = element.getBoundingClientRect();
@@ -174,6 +178,12 @@ export function Snowfall() {
           width: rect.width,
           depth,
           isAvatar,
+          position:
+            style.position === "fixed"
+              ? "fixed"
+              : style.position === "sticky"
+                ? "sticky"
+                : "flow",
         });
         if (nextSurfaces.length >= 320) break;
       }
@@ -182,16 +192,6 @@ export function Snowfall() {
       rebuildSurfaceBuckets();
       surfacesDirty = false;
       lastSurfaceRefresh = time;
-    };
-
-    const updateSurfacePositions = () => {
-      for (const surface of surfaces) {
-        const rect = surface.element.getBoundingClientRect();
-        surface.x = rect.left;
-        surface.y = rect.top;
-        surface.width = rect.width;
-      }
-      rebuildSurfaceBuckets();
     };
 
     const drawSnowCaps = (pointerActive: boolean, delta: number) => {
@@ -267,10 +267,7 @@ export function Snowfall() {
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.04) : 0;
       previousTime = time;
       const scrolling = time < scrollPauseUntil;
-      if (scrolling) {
-        updateSurfacePositions();
-        if (time - lastSurfaceRefresh > 800) refreshSurfaces(time);
-      } else if (surfacesDirty || time - lastSurfaceRefresh > 800) {
+      if (!scrolling && (surfacesDirty || time - lastSurfaceRefresh > 800)) {
         refreshSurfaces(time);
       }
 
@@ -447,8 +444,41 @@ export function Snowfall() {
       pointerVelocityX = 0;
       pointerVelocityY = 0;
     };
-    const handleScroll = () => {
+    const handleScroll = (event: Event) => {
       const now = performance.now();
+      const target = event.target;
+      if (
+        target === document ||
+        target === document.documentElement ||
+        target === document.body ||
+        target === window
+      ) {
+        const deltaX = window.scrollX - previousWindowScrollX;
+        const deltaY = window.scrollY - previousWindowScrollY;
+        previousWindowScrollX = window.scrollX;
+        previousWindowScrollY = window.scrollY;
+
+        for (const surface of surfaces) {
+          if (surface.position === "fixed") continue;
+          if (surface.position === "sticky") {
+            const rect = surface.element.getBoundingClientRect();
+            surface.x = rect.left;
+            surface.y = rect.top;
+          } else {
+            surface.x -= deltaX;
+            surface.y -= deltaY;
+          }
+        }
+      } else if (target instanceof Element) {
+        for (const surface of surfaces) {
+          if (surface.position === "fixed" || !target.contains(surface.element)) continue;
+          const rect = surface.element.getBoundingClientRect();
+          surface.x = rect.left;
+          surface.y = rect.top;
+        }
+      }
+
+      rebuildSurfaceBuckets();
       surfacesDirty = true;
       scrollPauseUntil = now + 180;
     };
