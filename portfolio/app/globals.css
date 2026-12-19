@@ -30,6 +30,7 @@
    THEME TOKENS
 ═══════════════════════════════════════════════════════════ */
 :root, html.dark {
+  --h-info-icon-bg:  #000000;
   --bg-base:        #050608;
   --bg-base-edge:   #101116;
   --bg-secondary:   rgba(20,21,26,0.88);
@@ -79,6 +80,7 @@
 }
  
 html.light {
+  --h-info-icon-bg:  #ffffff;
   --bg-base:        #edf1f5;
   --bg-base-edge:   #e6e6e2;
   --bg-secondary:   rgba(255,255,255,0.92);
@@ -1069,19 +1071,31 @@ img {
   background-repeat: repeat;
 }
 
-/* Lightweight, viewport-wide winter overlay; the canvas never intercepts input. */
-#snowfall-canvas {
+/* Snow layers sit above content without intercepting pointer input. */
+.snowfall-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 9990;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.snowfall-overlay canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.88;
-  transition: opacity 300ms ease;
 }
-html.intro-active #snowfall-canvas { opacity: 0; }
+
+#snowfall-blur-canvas {
+  filter: blur(14px);
+  transform: scale(1.08);
+}
+
+html.intro-active .snowfall-overlay { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  #snowfall-canvas { display: none; }
+  .snowfall-overlay { display: none; }
 }

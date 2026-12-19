@@ -110,16 +110,11 @@ function LiveClock() {
 }
 
 function IBox({color, children}:{color?:string; children:React.ReactNode}) {
-  const tint = color ?? "var(--text-muted)";
-  const iconColor = color
-    ? `color-mix(in srgb, ${color} 66%, var(--text-secondary))`
-    : tint;
+  const iconColor = color ?? "var(--text-primary)";
   return (
     <div className="h-info-icon" style={{
       position:"relative",
       width:34, height:34, borderRadius:8,
-      background: `radial-gradient(circle at 24% 16%, rgba(255,255,255,0.12), transparent 48%), linear-gradient(145deg, color-mix(in srgb, white 10%, ${iconColor}) 0%, color-mix(in srgb, var(--bg-secondary) 88%, ${iconColor}) 48%, color-mix(in srgb, var(--bg-card) 94%, ${iconColor}) 100%)`,
-      border:`1px solid color-mix(in srgb, ${iconColor} 50%, var(--border))`,
       display:"flex", alignItems:"center", justifyContent:"center",
       color: iconColor, flexShrink:0,
     }}>{children}</div>
@@ -278,7 +273,7 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           flex-direction: row;
           align-items: stretch;
           overflow: hidden;
-          --h-avatar-w: 133px;
+          --h-avatar-w: 121px;
         }
 
         .h-full-divider {
@@ -286,10 +281,10 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
         }
 
         .h-avatar {
-          width: 132px;
-          min-width: 132px;
-          height: 132px;
-          min-height: 132px;
+          width: 120px;
+          min-width: 120px;
+          height: 120px;
+          min-height: 120px;
           position: relative;
           align-self: center;
           flex-shrink: 0;
@@ -341,27 +336,50 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
         }
         .h-info-icon {
           overflow: hidden;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -2px 3px rgba(0,0,0,0.18),
-            0 2px 5px rgba(0,0,0,0.18);
-          filter: brightness(0.98) saturate(0.84);
-          transition: transform 240ms cubic-bezier(0.2,0.8,0.2,1), filter 240ms ease, box-shadow 240ms ease;
+          background: var(--h-info-icon-bg);
+          border: 1px solid color-mix(in srgb, var(--text-primary) 18%, var(--border));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 3px rgba(0,0,0,0.12);
+          transition: transform 180ms ease, box-shadow 180ms ease;
         }
         .h-info-icon svg {
           width: 18px;
           height: 18px;
           stroke-width: 2;
           filter: drop-shadow(0 1px 1px rgba(0,0,0,0.24));
+          animation: h-info-icon-float 3.1s ease-in-out infinite;
+          transition: transform 220ms cubic-bezier(0.2,0.8,0.2,1);
+        }
+        @keyframes h-info-icon-float {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-1.5px); }
+        }
+        @keyframes h-info-icon-hover {
+          0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+          42% { transform: translateY(-3px) rotate(var(--h-icon-tilt, 12deg)) scale(1.12); }
+          72% { transform: translateY(1px) rotate(0) scale(1.04); }
+        }
+        .h-grid > :nth-child(2) .h-info-icon svg { animation-delay: -0.5s; }
+        .h-grid > :nth-child(3) .h-info-icon svg { animation-delay: -1s; }
+        .h-grid > :nth-child(4) .h-info-icon svg { animation-delay: -1.5s; }
+        .h-grid > :nth-child(5) .h-info-icon svg { animation-delay: -2s; }
+        .h-grid > :nth-child(6) .h-info-icon svg { animation-delay: -2.5s; }
+        .h-grid > :nth-child(1) .h-info-icon svg { --h-icon-tilt: -14deg; }
+        .h-grid > :nth-child(2) .h-info-icon svg { --h-icon-tilt: 12deg; }
+        .h-grid > :nth-child(3) .h-info-icon svg { --h-icon-tilt: -10deg; }
+        .h-grid > :nth-child(4) .h-info-icon svg { --h-icon-tilt: 14deg; }
+        .h-grid > :nth-child(5) .h-info-icon svg { --h-icon-tilt: -12deg; }
+        .h-grid > :nth-child(6) .h-info-icon svg { --h-icon-tilt: 10deg; }
+        .h-info-icon:hover svg, .hero-link-hover:hover .h-info-icon svg {
+          animation: h-info-icon-hover 520ms cubic-bezier(0.2,0.8,0.2,1) both;
         }
         @media (hover: hover) and (pointer: fine) {
           .h-info-icon:hover, .hero-link-hover:hover .h-info-icon {
-            transform: perspective(140px) rotateX(4deg) rotateY(-5deg) translateY(-1px) scale(1.04);
-            filter: brightness(1.04) saturate(0.96);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.16),
-              0 5px 9px rgba(0,0,0,0.23);
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 2px 5px rgba(0,0,0,0.16);
           }
         }
         @media (prefers-reduced-motion: reduce) {
-          .h-info-icon { transition: none; }
+          .h-info-icon, .h-info-icon svg { transition: none; animation: none; }
           .h-info-icon:hover, .hero-link-hover:hover .h-info-icon { transform: none; }
         }
 
@@ -403,22 +421,22 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
         }
 
         ${mq.tabletThroughLaptopNarrow} {
-          .h-profile { --h-avatar-w: calc(clamp(200px, 30vw, 276px) + 1px); }
+          .h-profile { --h-avatar-w: calc(clamp(180px, 27vw, 248px) + 1px); }
           .h-avatar {
-            width: clamp(200px, 30vw, 276px) !important;
-            min-width: clamp(200px, 30vw, 276px) !important;
-            height: clamp(200px, 30vw, 276px) !important;
-            min-height: clamp(200px, 30vw, 276px) !important;
+            width: clamp(180px, 27vw, 248px) !important;
+            min-width: clamp(180px, 27vw, 248px) !important;
+            height: clamp(180px, 27vw, 248px) !important;
+            min-height: clamp(180px, 27vw, 248px) !important;
             border-radius: 50% !important;
           }
           .h-nameblock h1 {
-            font-size: clamp(30px, 5.5vw, 52px) !important;
+            font-size: clamp(27px, 5vw, 47px) !important;
             font-weight: 800 !important;
             line-height: 1 !important;
             letter-spacing: 0.02em !important;
           }
           .h-name-row { gap: 8px !important; }
-          .h-verified-badge { width: clamp(20px, 4vw, 28px) !important; height: clamp(20px, 4vw, 28px) !important; }
+          .h-verified-badge { width: clamp(18px, 3.6vw, 25px) !important; height: clamp(18px, 3.6vw, 25px) !important; }
           .h-nameblock {
             padding: 0 8px !important;
           }
@@ -457,27 +475,27 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           }
           .h-social { padding: 16px 26px 16px 46px !important; justify-content: flex-start !important; }
           .h-profile {
-            min-height: calc(clamp(220px, 32vw, 300px) - 14px) !important;
+            min-height: calc(clamp(200px, 29vw, 270px) - 14px) !important;
           }
         }
 
         ${mq.laptopNarrow} {
           .h-profile {
-            min-height: calc(clamp(220px, 24vw, 250px) - 14px) !important;
-            --h-avatar-w: calc(clamp(164px, 17.7vw, 184px) + 1px);
+            min-height: calc(clamp(198px, 22vw, 225px) - 14px) !important;
+            --h-avatar-w: calc(clamp(148px, 16vw, 166px) + 1px);
           }
           .h-avatar {
-            width: clamp(164px, 17.7vw, 184px) !important;
-            min-width: clamp(164px, 17.7vw, 184px) !important;
-            height: clamp(164px, 17.7vw, 184px) !important;
-            min-height: clamp(164px, 17.7vw, 184px) !important;
+            width: clamp(148px, 16vw, 166px) !important;
+            min-width: clamp(148px, 16vw, 166px) !important;
+            height: clamp(148px, 16vw, 166px) !important;
+            min-height: clamp(148px, 16vw, 166px) !important;
           }
           .h-nameblock h1 {
-            font-size: clamp(28px, 3.5vw, 40px) !important;
+            font-size: clamp(25px, 3.2vw, 36px) !important;
             font-weight: 800 !important;
             line-height: 1 !important;
           }
-          .h-verified-badge { width: 28px !important; height: 28px !important; }
+          .h-verified-badge { width: 25px !important; height: 25px !important; }
           .h-name-row { gap: 8px !important; }
           .h-nameblock > div:nth-child(2) {
             margin-bottom: -1px !important;
@@ -488,32 +506,32 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
         }
 
         ${mq.laptopWide} {
-          .h-profile { --h-avatar-w: calc(clamp(130px, calc(355px - 14.2vw), 184px) + 1px); }
+          .h-profile { --h-avatar-w: calc(clamp(118px, calc(320px - 12.8vw), 166px) + 1px); }
           .h-avatar {
-            width: clamp(130px, calc(355px - 14.2vw), 184px) !important;
-            min-width: clamp(130px, calc(355px - 14.2vw), 184px) !important;
-            height: clamp(130px, calc(355px - 14.2vw), 184px) !important;
-            min-height: clamp(130px, calc(355px - 14.2vw), 184px) !important;
+            width: clamp(118px, calc(320px - 12.8vw), 166px) !important;
+            min-width: clamp(118px, calc(320px - 12.8vw), 166px) !important;
+            height: clamp(118px, calc(320px - 12.8vw), 166px) !important;
+            min-height: clamp(118px, calc(320px - 12.8vw), 166px) !important;
           }
           .h-nameblock h1 {
-            font-size: clamp(24px, calc(92px - 4.25vw), 40px) !important;
+            font-size: clamp(22px, calc(82px - 3.8vw), 36px) !important;
             font-weight: 900 !important;
           }
           .h-verified-badge {
-            width: clamp(18px, calc(55px - 2.3vw), 28px) !important;
-            height: clamp(18px, calc(55px - 2.3vw), 28px) !important;
+            width: clamp(16px, calc(49px - 2vw), 25px) !important;
+            height: clamp(16px, calc(49px - 2vw), 25px) !important;
           }
           .h-name-row { gap: clamp(6px, calc(16.45px - 0.716vw), 8px) !important; }
         }
 
         ${mq.mobile} {
-          .h-profile { flex-direction: row !important; --h-avatar-w: calc(clamp(100px, calc(48px + 17.4vw), 150px) + 1px); }
+          .h-profile { flex-direction: row !important; --h-avatar-w: calc(clamp(90px, calc(43px + 15.6vw), 135px) + 1px); }
 
           .h-avatar {
-            width: clamp(100px, calc(48px + 17.4vw), 150px) !important;
-            min-width: clamp(100px, calc(48px + 17.4vw), 150px) !important;
-            height: clamp(100px, calc(48px + 17.4vw), 150px) !important;
-            min-height: clamp(100px, calc(48px + 17.4vw), 150px) !important;
+            width: clamp(90px, calc(43px + 15.6vw), 135px) !important;
+            min-width: clamp(90px, calc(43px + 15.6vw), 135px) !important;
+            height: clamp(90px, calc(43px + 15.6vw), 135px) !important;
+            min-height: clamp(90px, calc(43px + 15.6vw), 135px) !important;
             overflow: hidden !important;
             padding: 0 !important;
             border-radius: 50% !important;
@@ -529,7 +547,7 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
             margin-bottom: 0 !important;
           }
           .h-nameblock h1 {
-            font-size: clamp(21px, calc(15px + 2vw), 27px) !important;
+            font-size: clamp(19px, calc(13.5px + 1.8vw), 24.5px) !important;
             font-weight: 800 !important;
             letter-spacing: 0.015em !important;
             line-height: 1 !important;
@@ -593,7 +611,7 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
               <div style={{flex:1}}/>
               <div className="h-name-row" style={{padding:"20px 20px 0", marginBottom:"0px", gap:6}}>
                 <h1 style={{
-                  fontSize:"clamp(16px,2vw,19px)", fontWeight:900,
+                  fontSize:"clamp(15px,1.8vw,18px)", fontWeight:900,
                   letterSpacing:"0.02em", color:"var(--text-primary)",
                   lineHeight:1, margin:0,
                   fontFamily:"'Geist Pixel Square','Geist Mono',monospace", display:"inline-block",

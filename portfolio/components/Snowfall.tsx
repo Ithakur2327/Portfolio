@@ -9,17 +9,47 @@ type Snowflake = {
   speed: number;
   drift: number;
   sway: number;
-  cursorPushX: number;
-  cursorPushY: number;
   phase: number;
   opacity: number;
 };
 
+type SnowSurface = {
+  x: number;
+  y: number;
+  width: number;
+  depth: Float32Array;
+  isAvatar: boolean;
+};
+
+type ShedParticle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  life: number;
+  opacity: number;
+};
+
+const SURFACE_BIN_SIZE = 4;
+const SURFACE_BUCKET_SIZE = 64;
+
+function getSurfaceY(surface: SnowSurface, x: number): number {
+  if (!surface.isAvatar) return surface.y;
+  const radius = surface.width / 2;
+  const offset = x - (surface.x + radius);
+  return surface.y + radius - Math.sqrt(Math.max(0, radius * radius - offset * offset));
+}
+
+function isSurfacePointAllowed(surface: SnowSurface, x: number): boolean {
+  return !surface.isAvatar || Math.abs(x - (surface.x + surface.width / 2)) <= surface.width * 0.3;
+}
+
 function createSnowflake(width: number, height: number, startAbove = false): Snowflake {
-  const isForeground = Math.random() < 0.12;
+  const isForeground = Math.random() < 0.08;
   const radius = isForeground
-    ? 2.5 + Math.random() * 1.1
-    : 0.45 + Math.random() * 1.9;
+    ? 2.1 + Math.random() * 0.7
+    : 0.25 + Math.random() * 1.1;
 
   return {
     x: Math.random() * width,
@@ -28,20 +58,21 @@ function createSnowflake(width: number, height: number, startAbove = false): Sno
     speed: 15 + radius * 13 + Math.random() * 13,
     drift: (Math.random() - 0.5) * 9,
     sway: 2 + Math.random() * 4,
-    cursorPushX: 0,
-    cursorPushY: 0,
     phase: Math.random() * Math.PI * 2,
-    opacity: 0.28 + Math.random() * 0.52,
+    opacity: 0.14 + Math.random() * 0.38,
   };
 }
 
 export function Snowfall() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const blurCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const blurCanvas = blurCanvasRef.current;
     const context = canvas?.getContext("2d", { alpha: true });
-    if (!canvas || !context) return;
+    const blurContext = blurCanvas?.getContext("2d", { alpha: true });
+    if (!canvas || !blurCanvas || !context || !blurContext) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reducedMotion.matches) return;
@@ -50,12 +81,27 @@ export function Snowfall() {
     let height = 0;
     let animationFrame = 0;
     let previousTime = 0;
+    let lastSurfaceRefresh = 0;
     let wind = 0;
     let targetWind = 0;
     let windChangeIn = 0;
     let pointerX = -Infinity;
     let pointerY = -Infinity;
+    let pointerPinned = false;
+    let pointerActiveUntil = 0;
+    let pointerVelocityX = 0;
+    let pointerVelocityY = 0;
+    let previousPointerX = -Infinity;
+    let previousPointerY = -Infinity;
+    let previousPointerTime = 0;
+    let scrollPauseUntil = 0;
+    let scrollShedPending = false;
+    let surfacesDirty = true;
     let flakes: Snowflake[] = [];
+    let surfaces: SnowSurface[] = [];
+    let surfaceBuckets: SnowSurface[][] = [];
+    const shedParticles: ShedParticle[] = [];
+    const surfaceDepths = new WeakMap<Element, Float32Array>();
 
     const resize = () => {
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -65,8 +111,162 @@ export function Snowfall() {
       canvas.height = Math.round(height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-      const count = Math.min(110, Math.max(34, Math.round((width * height) / 14000)));
+      blurCanvas.width = Math.max(1, Math.ceil(width / 10));
+      blurCanvas.height = Math.max(1, Math.ceil(height / 10));
+
+      const count = Math.min(84, Math.max(22, Math.round((width * height) / 20000)));
       flakes = Array.from({ length: count }, () => createSnowflake(width, height));
+      surfacesDirty = true;
+    };
+
+    const refreshSurfaces = (time: number) => {
+      const nextSurfaces: SnowSurface[] = [];
+      const candidates = document.querySelectorAll("img, svg, button, #hero-avatar-anchor");
+
+      for (const element of candidates) {
+        if (element === canvas || element === blurCanvas) continue;
+
+        const isAvatar = element.id === "hero-avatar-anchor";
+        const rect = element.getBoundingClientRect();
+        if (
+          rect.width < 8 ||
+          rect.height < 6 ||
+          (!isAvatar && (rect.width > 64 || rect.height > 80)) ||
+          rect.bottom < 0 ||
+          rect.top > height
+        ) {
+          continue;
+        }
+
+        const style = window.getComputedStyle(element);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.1) {
+          continue;
+        }
+
+        const binCount = Math.ceil(rect.width / SURFACE_BIN_SIZE);
+        let depth = surfaceDepths.get(element);
+        if (!depth || depth.length !== binCount) {
+          depth = new Float32Array(binCount);
+          surfaceDepths.set(element, depth);
+        }
+
+        nextSurfaces.push({
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          depth,
+          isAvatar,
+        });
+        if (nextSurfaces.length >= 320) break;
+      }
+
+      surfaces = nextSurfaces;
+      surfaceBuckets = Array.from(
+        { length: Math.ceil(width / SURFACE_BUCKET_SIZE) },
+        () => [] as SnowSurface[],
+      );
+      for (const surface of surfaces) {
+        const firstBucket = Math.max(0, Math.floor(surface.x / SURFACE_BUCKET_SIZE));
+        const lastBucket = Math.min(
+          surfaceBuckets.length - 1,
+          Math.floor((surface.x + surface.width) / SURFACE_BUCKET_SIZE),
+        );
+        for (let bucket = firstBucket; bucket <= lastBucket; bucket += 1) {
+          surfaceBuckets[bucket].push(surface);
+        }
+      }
+      surfacesDirty = false;
+      lastSurfaceRefresh = time;
+    };
+
+    const drawSnowCaps = (pointerActive: boolean, delta: number) => {
+      for (const surface of surfaces) {
+        if (
+          pointerActive &&
+          pointerX >= surface.x - 38 &&
+          pointerX <= surface.x + surface.width + 38
+        ) {
+          for (let bin = 0; bin < surface.depth.length; bin += 1) {
+            const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
+            if (!isSurfacePointAllowed(surface, x)) continue;
+            const y = getSurfaceY(surface, x) - surface.depth[bin] / 2;
+            const distance = Math.hypot(x - pointerX, y - pointerY);
+            if (distance < 38 && shedParticles.length < 180) {
+              const removed = Math.min(
+                surface.depth[bin],
+                delta * 14 * (1 - distance / 38),
+              );
+              surface.depth[bin] -= removed;
+              if (removed > 0.04 && shedParticles.length < 180) {
+                shedParticles.push({
+                  x,
+                  y: getSurfaceY(surface, x) - surface.depth[bin],
+                  vx: (Math.random() - 0.5) * 28 - pointerVelocityX * 0.018,
+                  vy: 12 + Math.random() * 24 + pointerVelocityY * 0.018,
+                  radius: 0.45 + Math.random() * 1.15,
+                  life: 0.7 + Math.random() * 0.45,
+                  opacity: 0.45 + Math.random() * 0.45,
+                });
+              }
+            }
+          }
+        }
+
+        if (!surface.depth.some((depth) => depth > 0.08)) continue;
+
+        const gradient = context.createLinearGradient(0, surface.y - 8, 0, surface.y);
+        gradient.addColorStop(0, "rgba(248, 251, 255, 0.98)");
+        gradient.addColorStop(1, "rgba(221, 234, 246, 0.68)");
+        context.fillStyle = gradient;
+
+        let runStart = -1;
+        for (let bin = 0; bin <= surface.depth.length; bin += 1) {
+          const hasSnow = bin < surface.depth.length && surface.depth[bin] > 0.08;
+          if (hasSnow && runStart < 0) runStart = bin;
+          if (!hasSnow && runStart >= 0) {
+            const runEnd = bin;
+            const left = surface.x + runStart * SURFACE_BIN_SIZE;
+            const right = surface.x + Math.min(runEnd * SURFACE_BIN_SIZE, surface.width);
+            context.beginPath();
+            context.moveTo(left, getSurfaceY(surface, left));
+            for (let point = runStart; point < runEnd; point += 1) {
+              const x = surface.x + Math.min((point + 0.5) * SURFACE_BIN_SIZE, surface.width);
+              context.lineTo(x, getSurfaceY(surface, x) - surface.depth[point]);
+            }
+            context.lineTo(right, getSurfaceY(surface, right));
+            context.closePath();
+            context.fill();
+            runStart = -1;
+          }
+        }
+      }
+    };
+
+    const shedAccumulatedSnow = () => {
+      for (const surface of surfaces) {
+        for (let bin = 0; bin < surface.depth.length; bin += 1) {
+          const depth = surface.depth[bin];
+          if (depth <= 0.08) continue;
+
+          const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
+          if (!isSurfacePointAllowed(surface, x)) continue;
+          const y = getSurfaceY(surface, x) - depth;
+          surface.depth[bin] = 0;
+          const particleCount = Math.min(3, Math.max(1, Math.ceil(depth / 2.5)));
+
+          for (let count = 0; count < particleCount && shedParticles.length < 180; count += 1) {
+            shedParticles.push({
+              x: x + (Math.random() - 0.5) * 5,
+              y,
+              vx: (Math.random() - 0.5) * 34 + wind * 0.2,
+              vy: 18 + Math.random() * 28,
+              radius: 0.65 + Math.random() * 1.05,
+              life: 0.7 + Math.random() * 0.45,
+              opacity: 0.5 + Math.random() * 0.45,
+            });
+          }
+        }
+      }
     };
 
     const animate = (time: number) => {
@@ -78,34 +278,91 @@ export function Snowfall() {
 
       const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.04) : 0;
       previousTime = time;
+      const scrolling = time < scrollPauseUntil;
+      if (scrollShedPending) {
+        refreshSurfaces(time);
+        shedAccumulatedSnow();
+        scrollShedPending = false;
+      } else if (!scrolling && (surfacesDirty || time - lastSurfaceRefresh > 800)) {
+        refreshSurfaces(time);
+      }
+
       windChangeIn -= delta;
       if (windChangeIn <= 0) {
-        targetWind = (Math.random() - 0.5) * 18;
-        windChangeIn = 3 + Math.random() * 5;
+        targetWind = (Math.random() - 0.5) * 64;
+        windChangeIn = 4 + Math.random() * 4;
       }
-      wind += (targetWind - wind) * Math.min(delta * 0.35, 1);
+      wind += (targetWind - wind) * Math.min(delta * 0.3, 1);
       context.clearRect(0, 0, width, height);
+      blurContext.clearRect(0, 0, blurCanvas.width, blurCanvas.height);
+
+      const pointerActive = pointerPinned || time < pointerActiveUntil;
+      drawSnowCaps(pointerActive, delta);
+      pointerVelocityX *= Math.exp(-delta * 6);
+      pointerVelocityY *= Math.exp(-delta * 6);
 
       for (const flake of flakes) {
         flake.phase += delta * (0.45 + flake.radius * 0.2);
-        const pointerActive = Number.isFinite(pointerX) && Number.isFinite(pointerY);
-        const pointerDx = pointerActive ? flake.x - pointerX : 0;
-        const pointerDy = pointerActive ? flake.y - pointerY : 0;
-        const pointerDistance = Math.hypot(pointerDx, pointerDy);
-        const influence = Math.max(0, 1 - pointerDistance / 120);
-        const pushStrength = influence * influence * 105;
-        const targetPushX = pointerDistance > 0 ? (pointerDx / pointerDistance) * pushStrength : 0;
-        const targetPushY = pointerDistance > 0 ? (pointerDy / pointerDistance) * pushStrength * 0.65 : 0;
-        flake.cursorPushX += (targetPushX - flake.cursorPushX) * Math.min(delta * 7, 1);
-        flake.cursorPushY += (targetPushY - flake.cursorPushY) * Math.min(delta * 7, 1);
-        flake.x += (
+        const nextX = flake.x + (
           flake.drift +
-          wind * 0.55 +
-          Math.sin(flake.phase) * flake.sway +
-          flake.cursorPushX
+          wind * 0.72 +
+          Math.sin(flake.phase) * flake.sway
         ) * delta;
-        flake.y += (flake.speed + flake.cursorPushY) * delta;
+        const nextY = flake.y + flake.speed * delta;
+        let landingSurface: SnowSurface | undefined;
+        let landingBin = -1;
+        let landingY = Infinity;
 
+        if (!scrolling) {
+          const bucket = surfaceBuckets[
+            Math.max(0, Math.min(surfaceBuckets.length - 1, Math.floor(nextX / SURFACE_BUCKET_SIZE)))
+          ] ?? [];
+          for (const surface of bucket) {
+            if (nextX < surface.x || nextX > surface.x + surface.width) continue;
+
+            const bin = Math.min(
+              surface.depth.length - 1,
+              Math.floor((nextX - surface.x) / SURFACE_BIN_SIZE),
+            );
+            if (!isSurfacePointAllowed(surface, nextX)) continue;
+            const topX = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
+            const top = getSurfaceY(surface, topX) - surface.depth[bin];
+            if (
+              flake.y <= top &&
+              nextY + flake.radius >= top &&
+              top < landingY
+            ) {
+              landingSurface = surface;
+              landingBin = bin;
+              landingY = top;
+            }
+          }
+        }
+
+        if (landingSurface && landingBin >= 0) {
+          const deposit = flake.radius > 1.8 ? 3.4 : 2.2;
+          landingSurface.depth[landingBin] = Math.min(
+            8,
+            landingSurface.depth[landingBin] + deposit,
+          );
+          if (landingBin > 0) {
+            landingSurface.depth[landingBin - 1] = Math.min(
+              8,
+              landingSurface.depth[landingBin - 1] + deposit * 0.28,
+            );
+          }
+          if (landingBin < landingSurface.depth.length - 1) {
+            landingSurface.depth[landingBin + 1] = Math.min(
+              8,
+              landingSurface.depth[landingBin + 1] + deposit * 0.28,
+            );
+          }
+          Object.assign(flake, createSnowflake(width, height, true));
+          continue;
+        }
+
+        flake.x = nextX;
+        flake.y = nextY;
         if (flake.y > height + flake.radius) {
           Object.assign(flake, createSnowflake(width, height, true));
         } else if (flake.x < -8) {
@@ -114,13 +371,17 @@ export function Snowfall() {
           flake.x = -8;
         }
 
-        if (flake.radius > 2.5) {
-          context.beginPath();
-          context.moveTo(flake.x - wind * 0.012, flake.y - flake.radius * 2.1);
-          context.lineTo(flake.x, flake.y);
-          context.strokeStyle = `rgba(235, 246, 255, ${flake.opacity * 0.16})`;
-          context.lineWidth = Math.max(0.45, flake.radius * 0.32);
-          context.stroke();
+        if (flake.radius > 1.8) {
+          blurContext.beginPath();
+          blurContext.arc(
+            (flake.x / width) * blurCanvas.width,
+            (flake.y / height) * blurCanvas.height,
+            0.55,
+            0,
+            Math.PI * 2,
+          );
+          blurContext.fillStyle = `rgba(235, 246, 255, ${flake.opacity * 0.75})`;
+          blurContext.fill();
         }
 
         context.beginPath();
@@ -134,44 +395,106 @@ export function Snowfall() {
           Math.PI * 2,
         );
         context.fillStyle = `rgba(235, 246, 255, ${flake.opacity})`;
-        if (flake.radius > 2.5) {
+        if (flake.radius > 1.8) {
           context.shadowColor = `rgba(220, 239, 255, ${flake.opacity * 0.55})`;
           context.shadowBlur = flake.radius * 1.3;
         }
         context.fill();
         context.shadowBlur = 0;
       }
+
+      for (let index = shedParticles.length - 1; index >= 0; index -= 1) {
+        const particle = shedParticles[index];
+        particle.life -= delta;
+        particle.vy += 28 * delta;
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        if (particle.life <= 0) {
+          shedParticles.splice(index, 1);
+          continue;
+        }
+
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        context.fillStyle = `rgba(235, 246, 255, ${particle.opacity * Math.min(1, particle.life * 1.8)})`;
+        context.fill();
+      }
     };
 
     const handleVisibility = () => {
       if (!document.hidden) previousTime = 0;
     };
+    const updatePointer = (event: PointerEvent) => {
+      const now = performance.now();
+      if (previousPointerTime > 0) {
+        const elapsed = Math.max((now - previousPointerTime) / 1000, 0.001);
+        pointerVelocityX = Math.max(-700, Math.min(700, (event.clientX - previousPointerX) / elapsed));
+        pointerVelocityY = Math.max(-700, Math.min(700, (event.clientY - previousPointerY) / elapsed));
+      }
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      previousPointerX = pointerX;
+      previousPointerY = pointerY;
+      previousPointerTime = now;
+    };
     const handlePointerMove = (event: PointerEvent) => {
+      updatePointer(event);
       if (event.pointerType === "mouse" || event.pointerType === "pen") {
-        pointerX = event.clientX;
-        pointerY = event.clientY;
+        pointerPinned = true;
+      } else {
+        pointerActiveUntil = performance.now() + 500;
+      }
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      updatePointer(event);
+      if (event.pointerType === "mouse" || event.pointerType === "pen") {
+        pointerPinned = true;
+      }
+      pointerActiveUntil = performance.now() + 900;
+    };
+    const handlePointerUp = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
+        pointerActiveUntil = performance.now() + 500;
       }
     };
     const handlePointerLeave = () => {
-      pointerX = -Infinity;
-      pointerY = -Infinity;
+      pointerPinned = false;
+      pointerVelocityX = 0;
+      pointerVelocityY = 0;
+    };
+    const handleScroll = () => {
+      const now = performance.now();
+      if (now >= scrollPauseUntil) scrollShedPending = true;
+      surfacesDirty = true;
+      scrollPauseUntil = now + 180;
     };
 
     resize();
     animationFrame = window.requestAnimationFrame(animate);
     window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    window.addEventListener("pointerup", handlePointerUp, { passive: true });
     window.addEventListener("pointerleave", handlePointerLeave);
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("pointerleave", handlePointerLeave);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);
 
-  return <canvas ref={canvasRef} id="snowfall-canvas" aria-hidden="true" />;
+  return (
+    <div className="snowfall-overlay" aria-hidden="true">
+      <canvas ref={blurCanvasRef} id="snowfall-blur-canvas" />
+      <canvas ref={canvasRef} id="snowfall-canvas" />
+    </div>
+  );
 }
