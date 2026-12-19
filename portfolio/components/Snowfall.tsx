@@ -117,7 +117,7 @@ export function Snowfall() {
       blurCanvas.width = Math.max(1, Math.ceil(width / 10));
       blurCanvas.height = Math.max(1, Math.ceil(height / 10));
 
-      const count = Math.min(84, Math.max(22, Math.round((width * height) / 20000)));
+      const count = Math.min(160, Math.max(44, Math.round((width * height) / 11000)));
       flakes = Array.from({ length: count }, () => createSnowflake(width, height));
       surfacesDirty = true;
     };
