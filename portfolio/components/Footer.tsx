@@ -1,11 +1,12 @@
 "use client";
 import React from "react";
-import { useTheme } from "./ThemeProvider";
 import { motion, useMotionValue, useSpring, useTransform, animate } from "motion/react";
-import { SocialRow } from "./ui/SocialRow";
+import { useTheme } from "./ThemeProvider";
+import { SOCIAL_LINKS } from "./ui/SocialRow";
 import { useReveal } from "./useReveal";
-import { BP, mq as MQ } from "@/lib/breakpoints";
+import { mq } from "@/lib/breakpoints";
 import { useIsMobile } from "@/lib/useBreakpoint";
+import { NameSignature } from "./Signature";
 
 const MONO = "'Geist Mono', monospace";
 
@@ -184,52 +185,120 @@ function FluidGradientText({ text }: { text: string }) {
   );
 }
 
-// Footer section
+// Footer — full-width top hairline, stripe band, then three labelled cells:
+// Connect, Contact and Approved by (signature + name). Then the big logotype.
+// Layout inspired by ncdai/chanhdai.com (MIT).
 export function Footer() {
-  const [year, setYear] = React.useState(2026);
   const { ref, revealClass } = useReveal<HTMLElementTagNameMap["footer"]>();
-  React.useEffect(() => { setYear(new Date().getFullYear()); }, []);
+  const links = SOCIAL_LINKS.filter(link => link.href);
 
   return (
     <>
       <style suppressHydrationWarning>{`
+        /* ── Frame: full-width hairlines, stripe band, one row of three cells ── */
         .footer-root {
           position: relative;
           left: 50%;
           margin-left: -50vw;
           width: 100vw;
           background: var(--bg-base);
-          border-top: 1px solid var(--line);
-          margin-top: 0;
           overflow-x: clip;
-          overflow-y: visible;
+          padding: 0 0 clamp(18px, 3vw, 40px);
         }
-
-        .footer-bottom-band {
-          position: relative;
-          z-index: 1;
+        .ft-frame {
           max-width: var(--content-width);
           margin: 0 auto;
-          padding: 22px 28px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          flex-wrap: wrap;
-          row-gap: 12px;
+          padding: 0 20px;
+          box-sizing: border-box;
         }
-        .footer-copy {
-          font-size: 11.5px;
-          color: var(--text-muted);
-          font-family: ${MONO};
+        .ft-box {
+          position: relative;
+          padding: clamp(28px, 4vw, 52px) 0;
         }
-        .footer-full-line {
+        /* One thin full-bleed hairline above the footer content. */
+        .ft-top-line {
           position: relative;
           left: 50%;
           margin-left: -50vw;
           width: 100vw;
-          height: 1px;
+          height: 0.5px;
           background: var(--border);
+        }
+
+        .ft-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: stretch;
+          gap: 0;
+          margin: 0;
+          padding: 0;
+          border: 0;
+        }
+        .ft-cell {
+          margin: 0;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          padding: 0 clamp(20px, 4vw, 56px);
+          background: transparent;
+        }
+        .ft-cell:first-child { padding-left: 0; }
+        .ft-cell:last-child { padding-right: 0; }
+        /* Hairline between Connect and Approved by, full height of the content. */
+        .ft-cell + .ft-cell { border-left: 1px solid var(--border); }
+        .ft-cell-sign { min-height: 120px; }
+
+        .ft-label {
+          margin: 0;
+          font-family: ${MONO};
+          font-size: 10.5px;
+          font-weight: 500;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--text-muted);
+        }
+        .ft-value {
+          margin: 0;
+          font-family: ${MONO};
+          font-size: 13px;
+          line-height: 1.55;
+          color: var(--text-secondary);
+        }
+        .ft-arrow { flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+
+        /* Connect: links one per row, arrow slides on hover. */
+        .ft-social { display: flex; flex-direction: column; }
+        .ft-social-link {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+          color: var(--text-primary);
+          font-family: ${MONO};
+          font-size: 13px;
+          font-weight: 500;
+          text-decoration: none;
+          transition: color 0.2s ease;
+        }
+        .ft-social-link:last-child { border-bottom: 0; padding-bottom: 0; }
+        .ft-social-name { display: inline-flex; align-items: center; gap: 10px; }
+        .ft-social-name svg { width: 15px; height: 15px; color: var(--text-muted); transition: color 0.2s ease; }
+        .ft-social-link .ft-arrow { opacity: 0.4; }
+        .ft-social-link:hover .ft-arrow { opacity: 1; transform: translateX(4px); }
+        .ft-social-link:hover .ft-social-name svg { color: #0abab5; }
+
+        /* Approved by: the signature on its own. */
+        .ft-sign-value { display: flex; flex-direction: column; }
+        .ft-signature {
+          display: block;
+          width: 100%;
+          max-width: 190px;
+          height: auto;
+          color: var(--text-primary);
+          overflow: visible;
         }
 
         /* ── Big pixel text ── */
@@ -242,17 +311,12 @@ export function Footer() {
           cursor: crosshair;
           user-select: none;
           -webkit-user-select: none;
-          touch-action: none;          /* prevents scroll hijack AND text selection on mobile */
-          -webkit-touch-callout: none; /* disables iOS long-press menu */
+          touch-action: none;
+          -webkit-touch-callout: none;
           font-size: 0;
           line-height: 0;
         }
-        .fgt-svg-wrap {
-          position: relative;
-          width: 100%;
-          overflow: hidden;
-          height: clamp(40px, 11.5vw, 158px);
-        }
+        .fgt-svg-wrap { position: relative; width: 100%; overflow: hidden; height: clamp(40px, 11.5vw, 158px); }
         .fgt-svg {
           display: block;
           position: absolute;
@@ -261,57 +325,50 @@ export function Footer() {
           width: 100%;
           height: clamp(56px, 16vw, 220px);
           vertical-align: bottom;
-          margin-bottom: 0;
         }
         .fgt-text {
           font-family: 'Press Start 2P', 'Courier New', monospace;
           font-size: ${FONT_SIZE}px;
           font-weight: 400;
         }
-        /* Line sits flush directly below SVG */
-        .fgt-line {
-          display: block;
-          width: 100%;
-          height: 1px;
+        .fgt-line { display: block; width: 100%; height: 1px; background: var(--border); }
+        .ft-logo-line {
+          position: relative;
+          left: 50%;
+          margin: 0 0 0 -50vw;
+          width: 100vw;
+          height: 0.5px;
           background: var(--border);
-          margin-bottom: 0;
-        }
-        .footer-root {
-          padding-bottom: clamp(18px, 3vw, 40px);
         }
 
-        @media (max-width: ${BP.footerCompactMax}px) {
-          .footer-bottom-band  { padding: 20px 22px; gap: 16px; }
+        ${mq.navCollapse} {
         }
-
-        
-        ${MQ.navCollapse} {
-          .footer-bottom-band {
-            flex-direction: column-reverse;
-            justify-content: center;
-            padding: 20px 16px;
-            gap: 12px;
+        ${mq.mobile} {
+          .ft-frame { padding: 0 14px; }
+          .ft-grid { grid-template-columns: minmax(0, 1fr); }
+          .ft-cell { padding: 0; }
+          .ft-cell + .ft-cell {
+            border-left: 0;
+            border-top: 1px solid var(--border);
+            margin-top: 28px;
+            padding-top: 28px;
           }
+          .ft-cell-sign { min-height: 0; }
+          .ft-signature { max-width: 160px; }
         }
-        ${MQ.mobile} {
-          .footer-bottom-band { padding: 18px 10px; }
-        }
-        @media (min-width: ${BP.laptopMin}px) {
+
+        ${mq.laptopUp} {
           .fgt-outer {
             position: static;
             left: auto;
             width: 100%;
             max-width: 1140px;
-            margin-top: clamp(2px, 0.5vw, 6px);
-            margin-left: auto;
-            margin-right: auto;
+            margin: clamp(2px, 0.5vw, 6px) auto 0;
             padding: 0 32px;
             box-sizing: border-box;
           }
-         
           .fgt-svg-wrap { height: clamp(60px, 13vw, 187px); }
           .fgt-svg { height: clamp(84px, 18vw, 260px); }
-        
           .fgt-line {
             position: relative;
             left: 50%;
@@ -319,25 +376,61 @@ export function Footer() {
             width: 100vw;
             margin-top: -10px;
           }
-          .footer-bottom-band {
-            padding: 22px 28px;
-            justify-content: center;
-            gap: 28px;
-            flex-wrap: nowrap;
-          }
         }
       `}</style>
 
       <footer id="site-footer-root" ref={ref} className={`footer-root ${revealClass}`}>
-        <div className="footer-bottom-band">
-          <span className="footer-copy">© {year} Indresh Thakur. All rights reserved.</span>
-          <SocialRow size={22} gap={16} bright thinBorder />
+        <div className="ft-top-line" aria-hidden="true" />
+
+        <div className="ft-frame">
+          <div className="ft-box">
+            <dl className="ft-grid">
+              <div className="ft-cell">
+                <dt className="ft-label">Connect</dt>
+                <dd className="ft-value" style={{ margin: 0 }}>
+                  <nav className="ft-social" aria-label="Social links">
+                    {links.map(link => (
+                      <a
+                        key={link.key}
+                        href={link.href}
+                        target={link.key === "mail" ? undefined : "_blank"}
+                        rel={link.key === "mail" ? undefined : "noopener noreferrer"}
+                        aria-label={link.label}
+                        className="ft-social-link"
+                      >
+                        <span className="ft-social-name">
+                          {link.icon}
+                          <span>{link.label}</span>
+                        </span>
+                        <ArrowIcon />
+                      </a>
+                    ))}
+                  </nav>
+                </dd>
+              </div>
+
+              <div className="ft-cell ft-cell-sign">
+                <dt className="ft-label">Approved by</dt>
+                <dd className="ft-value ft-sign-value" style={{ margin: "auto 0 0" }}>
+                  <NameSignature className="ft-signature" label="Indresh Thakur" />
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
 
-        <div className="footer-full-line" />
-
+        <div className="ft-logo-line" aria-hidden="true" />
         <FluidGradientText text="IThakur.Dev" />
       </footer>
     </>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg className="ft-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </svg>
   );
 }

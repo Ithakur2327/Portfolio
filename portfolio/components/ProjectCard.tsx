@@ -132,18 +132,7 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
           touchAction: "manipulation",
         }}
       >
-      <div
-        style={{
-          width: "100%",
-         padding: 2,
-         borderRadius: 18,
-         border: `1px dashed ${
-        index % 2 === 0
-          ? `rgba(10,186,181,${isDark ? 0.35 : 0.65})`
-          : `rgba(212,175,55,${isDark ? 0.35 : 0.65})` }`,
-          boxSizing: "border-box",
-        }}
-      >
+      <div style={{ width: "100%" }}>
         <motion.div
           ref={frameRef}
           layoutId={cid(`card-banner-${scope}-${proj.name}`)}
@@ -217,7 +206,7 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
         </div>
 
         <p
-          style={{ fontSize: 16, color: "var(--text-secondary)", lineHeight: 1.5, margin: 0, fontFamily: SF, textAlign: "left", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+          style={{ fontSize: 16, color: "var(--text-secondary)", lineHeight: 1.5, margin: 0, fontFamily: SF, textAlign: "left", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
         >
           {proj.description}
         </p>
@@ -325,9 +314,9 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
   const contentFade = sheet
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 1 } }
     : {
-        initial: { opacity: 0 },
-        animate: { opacity: 1, transition: { delay: 0.1, duration: 0.2 } },
-        exit: { opacity: 0, transition: { duration: 0.12 } },
+        initial: { opacity: 0, y: 16 },
+        animate: { opacity: 1, y: 0, transition: { delay: 0.14, duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } },
+        exit: { opacity: 0, transition: { duration: 0.14 } },
       };
 
   const imageBlock = (
@@ -464,9 +453,9 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
           aria-modal="true"
           aria-label={`${proj.name} project details`}
           layoutId={lid(`card-container-${scope}-${proj.name}`)}
-          initial={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : undefined}
-          animate={sheet ? { opacity: 1, y: "0%", scale: 1 } : undefined}
-          exit={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : { opacity: 0, scale: 0.92, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
+          initial={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : { opacity: 0, rotateX: 16, rotateY: -7 }}
+          animate={sheet ? { opacity: 1, y: "0%", scale: 1 } : { opacity: 1, rotateX: 0, rotateY: 0 }}
+          exit={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : { opacity: 0, rotateX: 12, rotateY: 6, transition: { duration: 0.36, ease: [0.4, 0, 0.2, 1] as const } }}
           transition={sheet ? sheetTransition : SPRING}
           className="pm-shell"
           style={{
@@ -477,7 +466,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
             boxShadow: "0 12px 28px -8px rgba(0,0,0,0.45)",
             overflow: "hidden",
             willChange: "transform, opacity",
-            transform: "translateZ(0)",
+            transformPerspective: sheet ? undefined : 1400,
             ["--pm-dash" as string]: dashColor,
           } as MotionStyle}
         >

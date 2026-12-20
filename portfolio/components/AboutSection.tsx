@@ -13,9 +13,9 @@ const GOLD = "#D4AF37";
 
 // [[double brackets]] = highlighted words (they light up one after another as you scroll)
 const PARAGRAPHS = [
-  `I'm [[Indresh Thakur]], a [[full-stack developer]] with a growing focus on [[AI-powered products]]. I'm pursuing my [[B.Tech in Computer Science & Engineering (AI)]] at [[NIET, Greater Noida]], and I enjoy turning ideas into things people can actually use.`,
-  `Most of my time goes into building [[end-to-end web apps]]: clean React and Next.js interfaces on the front, Node.js and FastAPI behind them, and [[LLMs, RAG and agent workflows]] where they genuinely help. Right now I'm [[freelancing]] with clients, and I recently wrapped up a remote [[full-stack internship]].`,
-  `Away from client work, I keep my fundamentals sharp with [[data structures and algorithms]], contribute to [[open source]]. I care about [[clean code]], [[clear communication]] and learning something new every week.`,
+  `I'm [[Indresh Thakur]], a [[full-stack developer]] building at the edge of [[AI-powered products]]. I like turning rough ideas into software people actually use, and I care as much about how it feels as how it works.`,
+  `Most of my time goes into [[end-to-end web apps]]: clean React and Next.js interfaces up front, Node.js and FastAPI behind them, and [[LLM and RAG workflows]] where they genuinely help. I've [[freelanced]] with clients and recently finished a remote [[full-stack internship]].`,
+  `Away from client work I keep sharp with [[data structures and algorithms]] and [[open source]]. I care about [[clean code]] and [[clear communication]], and I try to learn something new every week.`,
 ];
 
 const countHighlights = (s: string) => (s.match(/\[\[/g) ?? []).length;
@@ -103,12 +103,14 @@ export function AboutSection() {
         .ab-content { padding: 26px 24px 28px; }
         .ab-greeting {
           display: inline-block;
-          font-family: "Fraunces", "Iowan Old Style", Georgia, serif;
+          font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+          font-style: italic;
           font-size: 28px;
-          font-weight: 700;
+          font-weight: 400;
           line-height: 1;
-          letter-spacing: -0.03em;
+          letter-spacing: -0.005em;
           color: var(--text-primary);
+          font-feature-settings: "kern" 1, "liga" 1;
         }
         ${mq.navCollapse} { .ab-content { padding: 22px 18px 24px; } }
         ${mq.mobile} {

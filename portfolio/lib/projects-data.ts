@@ -58,7 +58,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     accent: "#34d399",
     img: "/flowforge-preview.png",
-    description: "AI workflow orchestration platform that coordinates specialized agents through durable, multi-step business workflows. Built with LangGraph and FastAPI, it combines human approvals, PostgreSQL-backed checkpointing, MCP integrations, fault tolerance, and real-time monitoring.",
+    description: "An AI workflow platform where agents carry long business processes step by step, with human approvals, saved checkpoints and live monitoring.",
     features: [
       "Coordinates specialized LangGraph agents across structured business workflows",
       "Pauses for human approval before sensitive actions",
@@ -75,7 +75,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     accent: "#06b6d4",
     img: "/ivision-preview.png",
-    description: "Personal AI assistant that answers questions grounded in your own documents instead of general model memory. A type-safe Next.js frontend calls a FastAPI backend, where LangChain orchestrates retrieval over an embedded knowledge base before handing the query to an LLM.",
+    description: "A personal AI assistant that answers from your own documents rather than general model memory, using retrieval over an embedded knowledge base.",
     features: [
       "Retrieval-augmented generation — answers are grounded in your own ingested data, not just model memory",
       "FastAPI backend with a LangChain-orchestrated retrieval pipeline",
@@ -91,7 +91,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     accent: "#38bdf8",
     img: "/querypilot-preview.png",
-    description: "AI-powered data analytics assistant that turns natural-language questions into validated SQL, executes queries across supported databases, and explains results. LangGraph coordinates query generation and correction, while SQLGlot validation and human review help safeguard execution.",
+    description: "An analytics assistant that turns plain-English questions into validated SQL, runs them safely and explains the results in simple words.",
     features: [
       "Converts natural-language questions into executable SQL",
       "Uses LangGraph to coordinate query generation, execution, and iterative correction",
@@ -109,7 +109,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#6366f1",
     img: "/portfolio-preview.png",
-    description: "Fully responsive developer portfolio with an animated dot-grid background, scroll-triggered reveal transitions, and a working contact form. Built with Next.js and Tailwind CSS, deployed on Vercel with automatic CI/CD.",
+    description: "A responsive developer portfolio with an animated dot-grid background, scroll-triggered reveals and a working contact form, deployed with CI/CD.",
     features: [
       "Animated dot-grid background with scroll-triggered reveal transitions",
       "Dark/light theme with a custom slide-to-unlock projects gate",
@@ -125,7 +125,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#10b981",
     img: "/healthnex-preview.png",
-    description: "Preventive health platform that turns lifestyle and family-history intake into a personalized risk score. An LLM-powered assistant generates prevention plans, with interactive charts tracking health metrics over time.",
+    description: "A preventive health platform that turns lifestyle and family history into a personalized risk score, with an AI assistant suggesting prevention plans.",
     features: [
       "Lifestyle and family-history intake feeding a personalized risk score",
       "NexAI assistant generates prevention plans powered by LLM APIs",
@@ -141,7 +141,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#f59e0b",
     img: "/finledger-preview.png",
-    description: "Personal finance tool that auto-categorizes transactions with the OpenAI API and flags unusual spending patterns. Chart.js dashboards visualize trends, with per-category budgets and threshold alerts.",
+    description: "A personal finance tool that auto-categorizes transactions with AI, flags unusual spending and shows budgets and trends on clear dashboards.",
     features: [
       "Automatic transaction categorization via the OpenAI API",
       "Anomaly detection surfaces unusual spending patterns",
@@ -157,7 +157,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#8b5cf6",
     img: "/snipix-preview.png",
-    description: "Multimodal RAG pipeline that ingests PDFs, images, text and audio into a chunked vector database. LangChain orchestrates retrieval and generation for natural-language queries, with sub-200ms semantic search at production scale.",
+    description: "A multimodal RAG pipeline that searches across PDFs, images, text and audio, returning grounded answers from a chunked vector database.",
     features: [
       "Multimodal ingestion — PDFs, images, text and audio in one pipeline",
       "Chunked embeddings stored in a vector database for semantic search",
@@ -173,7 +173,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#ef4444",
     img: "/vidlearn-preview.png",
-    description: "AI study companion that turns any YouTube lecture into structured notes. Paste a URL and VidLearn pulls the transcript via the YouTube API, then uses an LLM to summarize key concepts and generate MCQ quizzes with explanations.",
+    description: "An AI study companion that turns any YouTube lecture into structured notes, key concepts and quizzes with clear explanations.",
     features: [
       "Transcript extraction straight from a pasted YouTube URL",
       "LLM-generated summaries and structured concept notes",
@@ -189,7 +189,7 @@ export const PROJECTS: Project[] = [
     year: "2024",
     accent: "#ec4899",
     img: "/ecommerce-preview.png",
-    description: "Full-featured e-commerce platform for fashion and lifestyle products, with advanced filtering, autocomplete search, and a Redux-powered cart and wishlist. Includes a multi-step checkout flow with address and payment pages, fully responsive end to end.",
+    description: "A fashion e-commerce platform with smart search, filtering and a Redux-powered cart and wishlist, plus a complete multi-step checkout.",
     features: [
       "Advanced filtering by brand, price, size and category",
       "Search with autocomplete suggestions",

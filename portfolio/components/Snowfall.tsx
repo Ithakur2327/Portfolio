@@ -36,7 +36,32 @@ type ShedParticle = {
 
 const SURFACE_BIN_SIZE = 4;
 const SURFACE_BUCKET_SIZE = 64;
+const SURFACE_REFRESH_MS = 900;
 const MAX_SHED_PARTICLES = 180;
+const MAX_PIXEL_RATIO = 2;
+const MAX_FRAME_DELTA = 0.04;
+const FLAKE_RGB = "236, 246, 255";
+
+/* One soft, anti-aliased flake sprite. Drawing a pre-rendered sprite with
+   drawImage is far cheaper than building a path (or running shadowBlur) for
+   every flake on every frame, which is what made the old effect stutter. */
+function createFlakeSprite(): HTMLCanvasElement | null {
+  const size = 48;
+  const sprite = document.createElement("canvas");
+  sprite.width = size;
+  sprite.height = size;
+  const g = sprite.getContext("2d");
+  if (!g) return null;
+  const c = size / 2;
+  const gradient = g.createRadialGradient(c, c, 0, c, c, c);
+  gradient.addColorStop(0, `rgba(${FLAKE_RGB}, 1)`);
+  gradient.addColorStop(0.5, `rgba(${FLAKE_RGB}, 0.95)`);
+  gradient.addColorStop(0.78, `rgba(${FLAKE_RGB}, 0.4)`);
+  gradient.addColorStop(1, `rgba(${FLAKE_RGB}, 0)`);
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, size, size);
+  return sprite;
+}
 
 function getSurfaceY(surface: SnowSurface, x: number): number {
   if (!surface.isAvatar) return surface.y;
@@ -51,9 +76,7 @@ function isSurfacePointAllowed(surface: SnowSurface, x: number): boolean {
 
 function createSnowflake(width: number, height: number, startAbove = false): Snowflake {
   const isForeground = Math.random() < 0.08;
-  const radius = isForeground
-    ? 2.1 + Math.random() * 0.7
-    : 0.25 + Math.random() * 1.1;
+  const radius = isForeground ? 2.1 + Math.random() * 0.7 : 0.25 + Math.random() * 1.1;
 
   return {
     x: Math.random() * width,
@@ -69,17 +92,16 @@ function createSnowflake(width: number, height: number, startAbove = false): Sno
 
 export function Snowfall() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const blurCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const blurCanvas = blurCanvasRef.current;
     const context = canvas?.getContext("2d", { alpha: true });
-    const blurContext = blurCanvas?.getContext("2d", { alpha: true });
-    if (!canvas || !blurCanvas || !context || !blurContext) return;
+    if (!canvas || !context) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const sprite = createFlakeSprite();
+    if (!sprite) return;
 
     let width = 0;
     let height = 0;
@@ -110,15 +132,12 @@ export function Snowfall() {
     const surfaceDepths = new WeakMap<Element, Float32Array>();
 
     const resize = () => {
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-      blurCanvas.width = Math.max(1, Math.round(width / 10));
-      blurCanvas.height = Math.max(1, Math.round(height / 10));
 
       const count = Math.min(220, Math.max(72, Math.round((width * height) / 8500)));
       flakes = Array.from({ length: count }, () => createSnowflake(width, height));
@@ -127,7 +146,7 @@ export function Snowfall() {
 
     const rebuildSurfaceBuckets = () => {
       surfaceBuckets = Array.from(
-        { length: Math.ceil(width / SURFACE_BUCKET_SIZE) },
+        { length: Math.max(1, Math.ceil(width / SURFACE_BUCKET_SIZE)) },
         () => [] as SnowSurface[],
       );
       for (const surface of surfaces) {
@@ -147,7 +166,7 @@ export function Snowfall() {
       const candidates = document.querySelectorAll("img, button, a, #hero-avatar-anchor");
 
       for (const element of candidates) {
-        if (element === canvas || element === blurCanvas) continue;
+        if (element === canvas) continue;
         if (element instanceof HTMLImageElement && element.closest("a, button")) continue;
 
         const isAvatar = element.id === "hero-avatar-anchor";
@@ -217,10 +236,7 @@ export function Snowfall() {
             const y = getSurfaceY(surface, x) - surface.depth[bin] / 2;
             const distance = Math.hypot(x - pointerX, y - pointerY);
             if (distance < 38 && shedParticles.length < MAX_SHED_PARTICLES) {
-              const removed = Math.min(
-                surface.depth[bin],
-                delta * 14 * (1 - distance / 38),
-              );
+              const removed = Math.min(surface.depth[bin], delta * 14 * (1 - distance / 38));
               const nextDepth = surface.depth[bin] - removed;
               if (nextDepth <= 0.08) {
                 surface.depth[bin] = 0;
@@ -304,10 +320,10 @@ export function Snowfall() {
         return;
       }
 
-      const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.04) : 0;
+      const delta = previousTime ? Math.min((time - previousTime) / 1000, MAX_FRAME_DELTA) : 0;
       previousTime = time;
       const scrolling = time < scrollPauseUntil;
-      if (!scrolling && (surfacesDirty || time - lastSurfaceRefresh > 800)) {
+      if (!scrolling && (surfacesDirty || time - lastSurfaceRefresh > SURFACE_REFRESH_MS)) {
         refreshSurfaces(time);
       }
 
@@ -319,45 +335,36 @@ export function Snowfall() {
       const pointerWind = time < pointerWindUntil ? pointerWindTarget : 0;
       const windTarget = targetWind * 0.35 + pointerWind;
       wind += (windTarget - wind) * Math.min(delta * 2.4, 1);
-      context.clearRect(0, 0, width, height);
-      blurContext.clearRect(0, 0, blurCanvas.width, blurCanvas.height);
 
+      context.clearRect(0, 0, width, height);
       drawSnowCaps(time < pointerBrushUntil, delta);
       pointerVelocityX *= Math.exp(-delta * 6);
       pointerVelocityY *= Math.exp(-delta * 6);
 
       for (const flake of flakes) {
         flake.phase += delta * (0.45 + flake.radius * 0.2);
-        const nextX = flake.x + (
-          flake.drift +
-          wind * 0.72 +
-          Math.sin(flake.phase) * flake.sway
-        ) * delta;
+        const nextX =
+          flake.x + (flake.drift + wind * 0.72 + Math.sin(flake.phase) * flake.sway) * delta;
         const nextY = flake.y + flake.speed * delta;
+
         let landingSurface: SnowSurface | undefined;
         let landingBin = -1;
         let landingY = Infinity;
 
-        const bucket = surfaceBuckets[
-          Math.max(0, Math.min(surfaceBuckets.length - 1, Math.floor(nextX / SURFACE_BUCKET_SIZE)))
-        ] ?? [];
+        const bucket =
+          surfaceBuckets[
+            Math.max(0, Math.min(surfaceBuckets.length - 1, Math.floor(nextX / SURFACE_BUCKET_SIZE)))
+          ] ?? [];
         for (const surface of bucket) {
           if (nextX < surface.x || nextX > surface.x + surface.width) continue;
           const maximumSurfaceY = surface.y + (surface.isAvatar ? surface.width / 2 : 0);
           if (nextY + flake.radius < surface.y - 8 || flake.y > maximumSurfaceY) continue;
 
-          const bin = Math.min(
-            surface.depth.length - 1,
-            Math.floor((nextX - surface.x) / SURFACE_BIN_SIZE),
-          );
+          const bin = Math.min(surface.depth.length - 1, Math.floor((nextX - surface.x) / SURFACE_BIN_SIZE));
           if (!isSurfacePointAllowed(surface, nextX)) continue;
           const topX = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
           const top = getSurfaceY(surface, topX) - surface.depth[bin];
-          if (
-            flake.y <= top &&
-            nextY + flake.radius >= top &&
-            top < landingY
-          ) {
+          if (flake.y <= top && nextY + flake.radius >= top && top < landingY) {
             landingSurface = surface;
             landingBin = bin;
             landingY = top;
@@ -371,12 +378,8 @@ export function Snowfall() {
             landingSurface.depth[bin] = Math.min(8, landingSurface.depth[bin] + amount);
           };
           addSnow(landingBin, deposit);
-          if (landingBin > 0) {
-            addSnow(landingBin - 1, deposit * 0.28);
-          }
-          if (landingBin < landingSurface.depth.length - 1) {
-            addSnow(landingBin + 1, deposit * 0.28);
-          }
+          if (landingBin > 0) addSnow(landingBin - 1, deposit * 0.28);
+          if (landingBin < landingSurface.depth.length - 1) addSnow(landingBin + 1, deposit * 0.28);
           Object.assign(flake, createSnowflake(width, height, true));
           continue;
         }
@@ -391,36 +394,17 @@ export function Snowfall() {
           flake.x = -8;
         }
 
+        // Large foreground flakes get a soft halo, which gives the depth the
+        // old blurred layer used to provide — without a full-screen filter.
         if (flake.radius > 1.8) {
-          blurContext.beginPath();
-          blurContext.arc(
-            (flake.x / width) * blurCanvas.width,
-            (flake.y / height) * blurCanvas.height,
-            0.55,
-            0,
-            Math.PI * 2,
-          );
-          blurContext.fillStyle = `rgba(235, 246, 255, ${flake.opacity * 0.75})`;
-          blurContext.fill();
+          const halo = flake.radius * 4.2;
+          context.globalAlpha = flake.opacity * 0.28;
+          context.drawImage(sprite, flake.x - halo, flake.y - halo, halo * 2, halo * 2);
         }
 
-        context.beginPath();
-        context.ellipse(
-          flake.x,
-          flake.y,
-          flake.radius * (0.78 + Math.sin(flake.phase) * 0.06),
-          flake.radius * 0.88,
-          Math.sin(flake.phase) * 0.25,
-          0,
-          Math.PI * 2,
-        );
-        context.fillStyle = `rgba(235, 246, 255, ${flake.opacity})`;
-        if (flake.radius > 1.8) {
-          context.shadowColor = `rgba(220, 239, 255, ${flake.opacity * 0.55})`;
-          context.shadowBlur = flake.radius * 1.3;
-        }
-        context.fill();
-        context.shadowBlur = 0;
+        const body = flake.radius * 2.2;
+        context.globalAlpha = flake.opacity;
+        context.drawImage(sprite, flake.x - body / 2, flake.y - body / 2, body, body);
       }
 
       for (let index = shedParticles.length - 1; index >= 0; index -= 1) {
@@ -434,16 +418,17 @@ export function Snowfall() {
           continue;
         }
 
-        context.beginPath();
-        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-        context.fillStyle = `rgba(235, 246, 255, ${particle.opacity * Math.min(1, particle.life * 1.8)})`;
-        context.fill();
+        const size = particle.radius * 2.2;
+        context.globalAlpha = particle.opacity * Math.min(1, particle.life * 1.8);
+        context.drawImage(sprite, particle.x - size / 2, particle.y - size / 2, size, size);
       }
+      context.globalAlpha = 1;
     };
 
     const handleVisibility = () => {
       if (!document.hidden) previousTime = 0;
     };
+
     const updatePointer = (event: PointerEvent) => {
       const now = performance.now();
       if (previousPointerTime > 0) {
@@ -457,6 +442,7 @@ export function Snowfall() {
       previousPointerY = pointerY;
       previousPointerTime = now;
     };
+
     const handlePointerMove = (event: PointerEvent) => {
       updatePointer(event);
       if (event.pointerType === "mouse" || event.pointerType === "pen") {
@@ -464,6 +450,7 @@ export function Snowfall() {
         pointerWindUntil = performance.now() + 240;
       }
     };
+
     const handlePointerDown = (event: PointerEvent) => {
       updatePointer(event);
       pointerBrushUntil = performance.now() + 900;
@@ -472,16 +459,19 @@ export function Snowfall() {
         pointerWindUntil = performance.now() + 240;
       }
     };
+
     const handlePointerUp = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
         pointerBrushUntil = performance.now() + 500;
       }
     };
+
     const handlePointerLeave = () => {
       pointerBrushUntil = 0;
       pointerVelocityX = 0;
       pointerVelocityY = 0;
     };
+
     const handleScroll = (event: Event) => {
       const now = performance.now();
       const newScrollBurst = now >= scrollPauseUntil;
@@ -547,7 +537,6 @@ export function Snowfall() {
 
   return (
     <div className="snowfall-overlay" aria-hidden="true">
-      <canvas ref={blurCanvasRef} id="snowfall-blur-canvas" />
       <canvas ref={canvasRef} id="snowfall-canvas" />
     </div>
   );

@@ -335,53 +335,30 @@ export function HeroSection({ avatarVersion }: { avatarVersion?: string } = {}) 
           margin-left: auto;
           margin-right: auto;
         }
+        /* Info tiles: static, matte and crisp — no idle or hover animation. */
         .h-info-icon {
+          position: relative;
           overflow: hidden;
           background: var(--h-info-icon-bg);
-          border: 1px solid color-mix(in srgb, var(--text-primary) 18%, var(--border));
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 3px rgba(0,0,0,0.12);
-          transition: transform 180ms ease, box-shadow 180ms ease;
+          border: 1px solid var(--border);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 2px 0 rgba(0,0,0,0.5);
+          transition: border-color 0.2s ease;
+        }
+        html.light .h-info-icon {
+          box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 rgba(15,23,42,0.10);
         }
         .h-info-icon svg {
           width: 18px;
           height: 18px;
+          display: block;
           stroke-width: 2;
-          filter: drop-shadow(0 1px 1px rgba(0,0,0,0.24));
-          animation: h-info-icon-float 3.1s ease-in-out infinite;
-          transition: transform 220ms cubic-bezier(0.2,0.8,0.2,1);
+          shape-rendering: geometricPrecision;
         }
-        @keyframes h-info-icon-float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-1.5px); }
-        }
-        @keyframes h-info-icon-hover {
-          0%, 100% { transform: translateY(0) rotate(0) scale(1); }
-          42% { transform: translateY(-3px) rotate(var(--h-icon-tilt, 12deg)) scale(1.12); }
-          72% { transform: translateY(1px) rotate(0) scale(1.04); }
-        }
-        .h-grid > :nth-child(2) .h-info-icon svg { animation-delay: -0.5s; }
-        .h-grid > :nth-child(3) .h-info-icon svg { animation-delay: -1s; }
-        .h-grid > :nth-child(4) .h-info-icon svg { animation-delay: -1.5s; }
-        .h-grid > :nth-child(5) .h-info-icon svg { animation-delay: -2s; }
-        .h-grid > :nth-child(6) .h-info-icon svg { animation-delay: -2.5s; }
-        .h-grid > :nth-child(1) .h-info-icon svg { --h-icon-tilt: -14deg; }
-        .h-grid > :nth-child(2) .h-info-icon svg { --h-icon-tilt: 12deg; }
-        .h-grid > :nth-child(3) .h-info-icon svg { --h-icon-tilt: -10deg; }
-        .h-grid > :nth-child(4) .h-info-icon svg { --h-icon-tilt: 14deg; }
-        .h-grid > :nth-child(5) .h-info-icon svg { --h-icon-tilt: -12deg; }
-        .h-grid > :nth-child(6) .h-info-icon svg { --h-icon-tilt: 10deg; }
-        .h-info-icon:hover svg, .hero-link-hover:hover .h-info-icon svg {
-          animation: h-info-icon-hover 520ms cubic-bezier(0.2,0.8,0.2,1) both;
-        }
-        @media (hover: hover) and (pointer: fine) {
-          .h-info-icon:hover, .hero-link-hover:hover .h-info-icon {
-            transform: translateY(-1px) scale(1.02);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 2px 5px rgba(0,0,0,0.16);
-          }
+        .hero-link-hover:hover .h-info-icon {
+          border-color: color-mix(in srgb, var(--text-primary) 40%, var(--border));
         }
         @media (prefers-reduced-motion: reduce) {
-          .h-info-icon, .h-info-icon svg { transition: none; animation: none; }
-          .h-info-icon:hover, .hero-link-hover:hover .h-info-icon { transform: none; }
+          .h-info-icon { transition: none; }
         }
 
         .h-info-pad {

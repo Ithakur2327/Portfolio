@@ -255,8 +255,14 @@ export function HeroActionButtons({
           font-family: 'Geist Mono', monospace;
           font-size: 15px;
           font-weight: 600;
+          letter-spacing: 0.01em;
+          line-height: 1;
           cursor: pointer;
+          box-shadow: inset 0 1px 0 var(--btn-hi), 0 2px 0 var(--btn-lip);
+          -webkit-font-smoothing: antialiased;
+          backface-visibility: hidden;
         }
+        .hero-liquid-btn:active { box-shadow: inset 0 1px 0 var(--btn-hi), 0 0 0 var(--btn-lip); }
 
         .hero-actions .hero-contact-btn {
           height: 38px !important;
@@ -265,12 +271,14 @@ export function HeroActionButtons({
           justify-content: center !important;
           padding: 0 16px !important;
           font-size: 15px !important;
-          background: var(--bg-secondary) !important;
-          backdrop-filter: blur(14px) saturate(160%) !important;
-          -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+          letter-spacing: 0.01em !important;
+          background: var(--bg-card) !important;
           border: 1px solid var(--border) !important;
           color: var(--text-primary) !important;
+          box-shadow: inset 0 1px 0 var(--btn-hi), 0 2px 0 var(--btn-lip) !important;
+          transition: opacity 0.18s ease, border-color 0.18s ease !important;
         }
+        .hero-actions .hero-contact-btn:hover { opacity: 1; border-color: color-mix(in srgb, var(--text-primary) 40%, var(--border)) !important; }
 
         ${mq.mobile} {
           .hero-liquid-btn { height: 38px; padding: 0 16px; font-size: clamp(11.5px, calc(8px + 1.17vw), 15px); width: 100%; }

@@ -33,37 +33,39 @@
   --h-info-icon-bg:  #000000;
   --bg-base:        #050608;
   --bg-base-edge:   #101116;
-  --bg-secondary:   rgba(20,21,26,0.88);
-  --bg-hover:       rgba(32,34,40,0.94);
-  --bg-card:        #15171c;
-  --border:         #41434a;
-  --line:           rgba(255,255,255,0.10);
-  --text-primary:   #fcfcfd;
-  --text-secondary: #b7b9c2;
-  --text-muted:     #858893;
+  --bg-secondary:   rgba(26,28,34,0.94);
+  --bg-hover:       rgba(42,45,53,0.96);
+  --bg-card:        #1a1c22;
+  --border:         #5b5e67;
+  --line:           rgba(255,255,255,0.16);
+  --text-primary:   #ffffff;
+  --text-secondary: #dadce3;
+  --text-muted:     #a6aab5;
   --accent:         #fafafa;
   --accent-fg:      #09090b;
   --link:           #60a5fa;
-  --tag-bg:         #202228;
-  --tag-text:       #b7b9c2;
-  --tag-border:     #41434a;
+  --tag-bg:         #2a2d35;
+  --tag-text:       #e2e4ea;
+  --tag-border:     #5b5e67;
   --success:        #22c55e;
   --info:           #3b82f6;
-  --pattern-dot:    rgba(255,255,255,0.10);
-  --pattern-dot-active: rgba(255,255,255,0.23);
+  --pattern-dot:    rgba(255,255,255,0.16);
+  --pattern-dot-active: rgba(255,255,255,0.32);
+  --btn-hi:         rgba(255,255,255,0.12);
+  --btn-lip:        rgba(0,0,0,0.6);
  
-  --nav-bg:         rgba(8,9,12,0.76);
-  --nav-bg-scrolled: rgba(10,11,15,0.92);
-  --nav-border:     rgba(255,255,255,0.10);
-  --nav-link-color: rgba(255,255,255,0.68);
+  --nav-bg:         rgba(4,5,7,0.82);
+  --nav-bg-scrolled: rgba(4,5,7,0.94);
+  --nav-border:     rgba(255,255,255,0.16);
+  --nav-link-color: rgba(255,255,255,0.84);
   --nav-link-hover: #fcfcfd;
   --nav-link-active-bg: rgba(255,255,255,0.12);
  
   --modal-glass-bg:     rgba(20,21,26,0.96);
-  --modal-glass-border: rgba(255,255,255,0.14);
+  --modal-glass-border: rgba(255,255,255,0.20);
   --modal-solid-bg:     #15171c;
  
-  --divider-color:  #41434a;
+  --divider-color:  #5b5e67;
   --divider-glow:   rgba(139,92,246,0.6);
   --slide-handle-bg: #fafafa;
   --slide-handle-fg: #09090b;
@@ -101,8 +103,10 @@ html.light {
   --info:           #1d4ed8;
   --pattern-dot:    rgba(0,0,0,0.10);
   --pattern-dot-active: rgba(0,0,0,0.22);
+  --btn-hi:         rgba(255,255,255,0.95);
+  --btn-lip:        rgba(15,23,42,0.10);
  
-  --nav-bg:         rgba(237,241,245,0.32);
+  --nav-bg:         rgba(237,241,245,0.40);
   --nav-bg-scrolled: rgba(237,241,245,0.55);
   --nav-border:     rgba(0,0,0,0.06);
   --nav-link-color: rgba(0,0,0,0.45);
@@ -283,6 +287,38 @@ a, button, [role="button"] {
 }
 .nav-inner { margin-top: env(safe-area-inset-top, 0px); }
 
+/* Navbar backdrop — a light frosted band across the full width, matching the
+   original (blur 4px, 1% tint, 12% once scrolled). It fades out below the bar
+   with a mask, so no bottom line is ever visible. */
+.nav-root::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% + 20px);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--nav-bg) 1%, transparent) 0%,
+    transparent 100%
+  );
+  backdrop-filter: blur(4px) saturate(110%);
+  -webkit-backdrop-filter: blur(4px) saturate(110%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+  transition: background 0.3s ease;
+}
+.nav-root.scrolled::after {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--nav-bg-scrolled) 12%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+
 .nav-root.scrolled { background: transparent; }
 
 .nav-inner {
@@ -295,32 +331,9 @@ a, button, [role="button"] {
   border-radius: 0 0 16px 16px;
   background: transparent;
 }
-.nav-inner::before {
-  content: "";
-  position: absolute;
-  inset: 0 -80px;
-  z-index: 0;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--nav-bg) 1%, transparent);
-  backdrop-filter: blur(4px) saturate(110%);
-  -webkit-backdrop-filter: blur(4px) saturate(110%);
-  mask-image:
-    linear-gradient(90deg, transparent 0, #000 80px, #000 calc(100% - 80px), transparent 100%),
-    linear-gradient(180deg, #000 0%, #000 calc(100% - 16px), transparent 100%);
-  mask-composite: intersect;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent 0, #000 80px, #000 calc(100% - 80px), transparent 100%),
-    linear-gradient(180deg, #000 0%, #000 calc(100% - 16px), transparent 100%);
-  -webkit-mask-composite: source-in;
-  pointer-events: none;
-  transition: background-color 0.2s ease;
-}
 .nav-inner > * {
   position: relative;
   z-index: 1;
-}
-.nav-root.scrolled .nav-inner::before {
-  background: color-mix(in srgb, var(--nav-bg-scrolled) 12%, transparent);
 }
 
 .scroll-bottom-glass {
@@ -462,18 +475,18 @@ h1, h2, h3 {
    thickness, radius and shadow re-proportion automatically with its width.
 ═══════════════════════════════════════════════════════════ */
 :root, html.dark {
-  --s3d-face-a:   #080809;
-  --s3d-face-b:   #0c0c0e;
-  --s3d-edge:     rgba(255,255,255,0.09);
-  --s3d-hi:       rgba(255,255,255,0.11);
+  --s3d-face-a:   #0f1013;
+  --s3d-face-b:   #14151a;
+  --s3d-edge:     rgba(255,255,255,0.16);
+  --s3d-hi:       rgba(255,255,255,0.20);
   --s3d-lo:       rgba(0,0,0,0.55);
-  --s3d-wall-a:   #22222a;
-  --s3d-wall-b:   #17171b;
-  --s3d-wall-edge: rgba(255,255,255,0.07);
+  --s3d-wall-a:   #3a3c46;
+  --s3d-wall-b:   #2a2c34;
+  --s3d-wall-edge: rgba(255,255,255,0.14);
   --s3d-shadow:   rgba(0,0,0,0.95);
   --s3d-contact:  rgba(0,0,0,0.9);
   --s3d-glow:     rgba(10,186,181,0.10);
-  --s3d-gloss:    rgba(255,255,255,0.075);
+  --s3d-gloss:    rgba(255,255,255,0.12);
 }
 html.light {
   --s3d-face-a:   #ffffff;
@@ -627,12 +640,23 @@ html:not(.light) .bridge-sky { visibility: hidden; }
 }
 
 ::view-transition-group(root) {
-  animation-duration: 180ms;
-  animation-timing-function: ease-out;
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 ::view-transition-new(root),
 ::view-transition-old(root) {
-  animation-duration: 180ms;
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Fallback for browsers without View Transitions: colour-only easing. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 0.45s !important;
+  transition-timing-function: ease !important;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(root),
@@ -945,9 +969,9 @@ img {
   }
   .pm-image-border {
     width: 100%;
-    padding: 2px;
-    border-radius: 18px;
-    border: 1px dashed var(--pm-dash);
+    padding: 0;
+    border-radius: 16px;
+    border: 0;
     box-sizing: border-box;
     overflow: hidden;
     flex-shrink: 0;
@@ -1087,11 +1111,6 @@ img {
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-
-#snowfall-blur-canvas {
-  filter: blur(14px);
-  transform: scale(1.08);
 }
 
 html.intro-active .snowfall-overlay { opacity: 0; }
