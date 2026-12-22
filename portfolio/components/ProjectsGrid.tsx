@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { AnimatePresence, LayoutGroup } from "motion/react";
 import type { Project } from "@/lib/projects-data";
-import { ProjectCard, ProjectModal } from "./ProjectCard";
+import { ProjectCard, ProjectModal, type OriginRect } from "./ProjectCard";
 import { BP, mq } from "@/lib/breakpoints";
 import { useIsLaptopUp } from "@/lib/useBreakpoint";
 
@@ -15,6 +15,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide, scope 
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [coveredName, setCoveredName] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<OriginRect | null>(null);
   const isDesktop = useIsLaptopUp();
   const active = activeIndex === null ? null : projects[activeIndex] ?? null;
 
@@ -57,7 +58,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide, scope 
               visible={visible}
               isDesktop={isDesktop}
               isHidden={isDesktop && coveredName === proj.name}
-              onOpen={() => setActiveIndex(i)}
+              onOpen={o => { setOrigin(o); setActiveIndex(i); }}
               imageSizes={imageSizes}
               scope={scope}
             />
@@ -68,7 +69,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide, scope 
       <AnimatePresence onExitComplete={() => setCoveredName(null)}>
         {active && activeIndex !== null && (
           <LayoutGroup id={`project-${scope}-${active.name}`}>
-            <ProjectModal key="modal" proj={active} index={activeIndex} isDesktop={isDesktop} onClose={() => setActiveIndex(null)} scope={scope} />
+            <ProjectModal key="modal" proj={active} index={activeIndex} isDesktop={isDesktop} onClose={() => setActiveIndex(null)} scope={scope} origin={origin} />
           </LayoutGroup>
         )}
       </AnimatePresence>

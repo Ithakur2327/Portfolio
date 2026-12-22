@@ -18,6 +18,7 @@ const EducationSection      = dynamic(() => import("@/components/EducationSectio
 const CertificationsSection = dynamic(() => import("@/components/CertificationsSection").then(m => m.CertificationsSection));
 const QuoteBoard            = dynamic(() => import("@/components/QuoteBoard").then(m => m.QuoteBoard));
 const Footer                = dynamic(() => import("@/components/Footer").then(m => m.Footer));
+const FooterLogotype        = dynamic(() => import("@/components/Footer").then(m => m.FooterLogotype));
 
 export default function Home() {
   const avatarVersion = getAvatarVersion();
@@ -44,10 +45,12 @@ export default function Home() {
                 <DotJoin />
                 <CertificationsSection />
                 <QuoteBoard />
+                <DotJoin />
+                <Footer />
               </div>
             </Panel3D>
           </div>
-          <Footer />
+          <FooterLogotype />
         </div>
       </main>
       <ScrollFadeAndTop />

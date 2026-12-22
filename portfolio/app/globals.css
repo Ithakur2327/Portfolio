@@ -566,7 +566,7 @@ html.light {
   height: calc(var(--nav-h) + 48px);
   margin-top: calc(var(--nav-h) * -1);
   margin-bottom: -16px;
-  background: #000;
+  background: var(--bg-base);
   overflow: hidden;
 }
 .bridge-layer {
@@ -1051,7 +1051,6 @@ img {
   padding: 0;
 }
 .sections-panel .dot-join__field { margin-inline: 0; }
-.sections-shell + .footer-root { margin-top: 54px; }
 
 .dot-join {
   position: relative; z-index: 3; pointer-events: none;

@@ -1,11 +1,34 @@
 "use client";
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { motion, useInView, type MotionStyle } from "motion/react";
+import { animate, motion, useInView, useMotionValue, type MotionStyle } from "motion/react";
 import Image from "next/image";
 import type { Project } from "@/lib/projects-data";
 import { TECH_MAP } from "@/lib/projects-data";
 import { useTheme } from "./ThemeProvider";
+
+type Rect = { left: number; top: number; width: number; height: number };
+/* Where the card sat on screen when it was clicked (and the scroll position then). */
+export type OriginRect = Rect & { scrollY: number };
+
+function captureOrigin(el: HTMLElement | null): OriginRect | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height, scrollY: window.scrollY };
+}
+
+/* Transform that puts a box of size `base` exactly over the box `from`. */
+function zoomBetween(from: Rect, base: Rect) {
+  return {
+    x: from.left + from.width / 2 - (base.left + base.width / 2),
+    y: from.top + from.height / 2 - (base.top + base.height / 2),
+    sx: from.width / base.width,
+    sy: from.height / base.height,
+  };
+}
+
+const ZOOM_S = 0.46;
+const OPEN_EASE = [0.22, 1, 0.36, 1] as const;
 
 const SF   = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif";
 
@@ -61,13 +84,13 @@ function ProjectLinks({ proj, size }: { proj: Project; size: number }) {
 
 
 
-export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen, imageSizes, scope = "grid" }: {
+export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen, imageSizes }: {
   proj: Project;
   index: number;
   visible: boolean;
   isDesktop: boolean;
   isHidden?: boolean;
-  onOpen: () => void;
+  onOpen: (origin: OriginRect | null) => void;
   imageSizes?: string;
   scope?: string;
 }) {
@@ -79,6 +102,8 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
   const isDark = theme === "dark";
 
   const cardRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const handleOpen = () => onOpen(captureOrigin(wrapRef.current));
 
   useEffect(() => {
     if (wasHiddenRef.current && !isHidden) {
@@ -97,14 +122,13 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
 
   const shown = isDesktop ? hovered : inView;
 
-  const cid = (id: string) => (isDesktop ? id : undefined);
 
   return (
     <motion.div
+      ref={wrapRef}
       initial={false}
       animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 20 }}
       transition={{ delay: visible ? 0.055 * index : 0, type: "spring", stiffness: 190, damping: 30, mass: 0.9 }}
-      layoutId={cid(`card-container-${scope}-${proj.name}`)}
       style={{
         position: "relative",
         width: "100%",
@@ -115,7 +139,7 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
     >
       <motion.div
         ref={cardRef}
-        onClick={onOpen}
+        onClick={handleOpen}
         onHoverStart={() => setHovered(true)}
         onHoverEnd={() => setHovered(false)}
         whileHover={isDesktop ? { scale: 1.02, transition: HOVER_SPRING } : undefined}
@@ -135,7 +159,6 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
       <div style={{ width: "100%" }}>
         <motion.div
           ref={frameRef}
-          layoutId={cid(`card-banner-${scope}-${proj.name}`)}
           transition={SPRING}
           style={{
             width: "100%", aspectRatio: "16 / 9", borderRadius: 16,
@@ -193,7 +216,7 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
             onClick={e => e.stopPropagation()}
           >
             <button
-              onClick={onOpen}
+              onClick={handleOpen}
               className="card-expand-btn"
               aria-label="Expand"
               title="Click to view"
@@ -244,7 +267,7 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
   );
 }
 
-export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }: { proj: Project; index: number; onClose: () => void; isDesktop: boolean; scope?: string }) {
+export function ProjectModal({ proj, index, onClose, isDesktop, origin }: { proj: Project; index: number; onClose: () => void; isDesktop: boolean; scope?: string; origin?: OriginRect | null }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const { theme } = useTheme();
@@ -253,8 +276,67 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
     ? `rgba(10,186,181,${isDark ? 0.35 : 0.65})`
     : `rgba(212,175,55,${isDark ? 0.35 : 0.65})`;
   const sheet = !isDesktop;
-  const lid = (id: string) => (sheet ? undefined : id);
   const sheetTransition = { type: "spring" as const, stiffness: 280, damping: 30, mass: 0.85 };
+
+  /* The card itself zooms: opening starts exactly over the card and eases to the
+     centred size; closing runs the same path back to the card's current place. */
+  const mo = useMotionValue(0);
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const msx = useMotionValue(1);
+  const msy = useMotionValue(1);
+  const mrx = useMotionValue(0);
+  const baseRectRef = useRef<Rect | null>(null);
+  const originRef = useRef<OriginRect | null>(origin ?? null);
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    const fade = animate(mo, 1, { duration: 0.2 });
+    return () => fade.stop();
+  }, [mo]);
+
+  useLayoutEffect(() => {
+    if (sheet) return;
+    const el = modalRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const base = { left: r.left, top: r.top, width: r.width, height: r.height };
+    baseRectRef.current = base;
+    const from = originRef.current;
+    if (!from) return;
+    const t = zoomBetween(from, base);
+    mx.set(t.x); my.set(t.y); msx.set(t.sx); msy.set(t.sy); mrx.set(8);
+    const controls = [
+      animate(mx, 0, { duration: ZOOM_S, ease: OPEN_EASE }),
+      animate(my, 0, { duration: ZOOM_S, ease: OPEN_EASE }),
+      animate(msx, 1, { duration: ZOOM_S, ease: OPEN_EASE }),
+      animate(msy, 1, { duration: ZOOM_S, ease: OPEN_EASE }),
+      animate(mrx, 0, { duration: ZOOM_S, ease: OPEN_EASE }),
+    ];
+    return () => controls.forEach(c => c.stop());
+  }, [sheet, mx, my, msx, msy, mrx]);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    const base = baseRectRef.current;
+    const from = originRef.current;
+    if (sheet || !base || !from) {
+      animate(mo, 0, { duration: 0.2 });
+      window.setTimeout(onClose, 220);
+      return;
+    }
+    // If the page scrolled, the card has moved by the same amount.
+    const scrolled = window.scrollY - from.scrollY;
+    const t = zoomBetween({ ...from, top: from.top - scrolled }, base);
+    animate(mx, t.x, { duration: ZOOM_S, ease: OPEN_EASE });
+    animate(my, t.y, { duration: ZOOM_S, ease: OPEN_EASE });
+    animate(msx, t.sx, { duration: ZOOM_S, ease: OPEN_EASE });
+    animate(msy, t.sy, { duration: ZOOM_S, ease: OPEN_EASE });
+    animate(mrx, 8, { duration: ZOOM_S, ease: OPEN_EASE });
+    animate(mo, 0, { duration: ZOOM_S });
+    window.setTimeout(onClose, ZOOM_S * 1000 + 30);
+  }, [sheet, onClose, mo, mx, my, msx, msy, mrx]);
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
@@ -270,7 +352,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
       focusTimer = setTimeout(() => closeBtnRef.current?.focus(), 50);
     });
 
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") requestClose(); };
 
     const trapFocus = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || !modalRef.current) return;
@@ -290,7 +372,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
     window.addEventListener("keydown", esc);
     window.addEventListener("keydown", trapFocus);
     const handler = (e: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(e.target as Node)) onClose();
+      if (modalRef.current && !modalRef.current.contains(e.target as Node)) requestClose();
     };
     const t = setTimeout(() => {
       document.addEventListener("mousedown", handler);
@@ -309,7 +391,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
       clearTimeout(focusTimer);
       previouslyFocused?.focus?.();
     };
-  }, [onClose]);
+  }, [requestClose]);
 
   const contentFade = sheet
     ? { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 1 } }
@@ -322,7 +404,6 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
   const imageBlock = (
     <div className="pm-image-border" style={sheet ? { position: "sticky", top: 0, zIndex: 2 } : undefined}>
       <motion.div
-        layoutId={lid(`card-banner-${scope}-${proj.name}`)}
         transition={SPRING}
         className="pm-image-frame"
         style={{ position: "relative" }}
@@ -388,7 +469,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
 
         <button
           ref={closeBtnRef}
-          onClick={onClose}
+          onClick={requestClose}
           aria-label="Close"
           style={{
             flexShrink: 0,
@@ -434,13 +515,10 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
   const content = (
     <>
       <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1, transition: { duration: 0.15 } }}
-        exit={{ opacity: 0, transition: { duration: 0.35 } }}
-        onClick={onClose}
+        onClick={requestClose}
         className="pm-overlay"
         style={{
-          position: "fixed", inset: 0, zIndex: 9000,
+          position: "fixed", inset: 0, zIndex: 9000, opacity: mo,
           background: "rgba(0,0,0,0.55)",
           willChange: "opacity",
         }}
@@ -452,11 +530,10 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
           role="dialog"
           aria-modal="true"
           aria-label={`${proj.name} project details`}
-          layoutId={lid(`card-container-${scope}-${proj.name}`)}
-          initial={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : { opacity: 0, rotateX: 16, rotateY: -7 }}
-          animate={sheet ? { opacity: 1, y: "0%", scale: 1 } : { opacity: 1, rotateX: 0, rotateY: 0 }}
-          exit={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : { opacity: 0, rotateX: 12, rotateY: 6, transition: { duration: 0.36, ease: [0.4, 0, 0.2, 1] as const } }}
-          transition={sheet ? sheetTransition : SPRING}
+          initial={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : false}
+          animate={sheet ? { opacity: 1, y: "0%", scale: 1 } : undefined}
+          exit={sheet ? { opacity: 0, y: "100%", scale: 0.97 } : undefined}
+          transition={sheet ? sheetTransition : undefined}
           className="pm-shell"
           style={{
             pointerEvents: "auto",
@@ -467,6 +544,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, scope = "grid" }
             overflow: "hidden",
             willChange: "transform, opacity",
             transformPerspective: sheet ? undefined : 1400,
+            ...(sheet ? {} : { x: mx, y: my, scaleX: msx, scaleY: msy, rotateX: mrx }),
             ["--pm-dash" as string]: dashColor,
           } as MotionStyle}
         >
