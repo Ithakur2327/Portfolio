@@ -11,6 +11,9 @@ import { whenIdle } from "@/lib/idle";
 const MONO = "'Geist Mono', 'SF Mono', monospace";
 const SF   = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif";
 
+/* Physics always advances in fixed 1/120 s steps; rendering just follows. */
+const PHYSICS_STEP_MS = 1000 / 120;
+
 // Tech
 type TechDef = { color: string; logo: string; textIcon?: string; bright?: boolean; invert?: boolean; keepInLight?: boolean };
 
@@ -89,7 +92,7 @@ const FallingIcon = memo(forwardRef<HTMLDivElement, { name: string }>(function F
       ref={ref}
       className="falling-icon-chip"
       style={{
-        background: `linear-gradient(155deg, var(--bg-secondary) 0%, var(--bg-secondary) 52%, ${tech.color}22 100%)`,
+        background: `color-mix(in srgb, var(--chip-face) 96%, ${tech.color} 4%)`,
         borderColor: `${tech.color}4d`,
       }}
     >
@@ -170,8 +173,8 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
 
     const pointerDownRef = { current: false };
     const engine = Engine.create({
-      positionIterations: 4,
-      velocityIterations: 3,
+      positionIterations: 3,
+      velocityIterations: 2,
       constraintIterations: 1,
     });
     engine.enableSleeping = true;
@@ -266,6 +269,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
 
     let rafId = 0;
     let lastTime = performance.now();
+    let accumulator = 0;
     let lastScrollY = window.scrollY;
     let pendingScrollDelta = deferredScrollDelta;
     deferredScrollDelta = 0;
@@ -274,6 +278,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
       if (running) return;
       running = true;
       lastTime = performance.now();
+      accumulator = 0;
       rafId = requestAnimationFrame(tick);
     };
     wakeRef.current = wake;
@@ -313,9 +318,12 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
         return;
       }
 
-      const delta = Math.min(time - lastTime, 1000 / 60);
+      accumulator += Math.min(time - lastTime, 100);
       lastTime = time;
-      Engine.update(engine, delta);
+      while (accumulator >= PHYSICS_STEP_MS) {
+        Engine.update(engine, PHYSICS_STEP_MS);
+        accumulator -= PHYSICS_STEP_MS;
+      }
 
       pieces.forEach((piece) => {
         const { el, body, hw, hh } = piece;
@@ -497,6 +505,9 @@ export function SkillsSection() {
   return (
     <>
       <style suppressHydrationWarning>{`
+        html { --chip-face: #eceef2; --chip-lip: #c3c9d2; --chip-shadow: rgba(15,23,42,0.30); }
+        html.dark { --chip-face: #060607; --chip-lip: #000000; --chip-shadow: rgba(0,0,0,0.9); }
+
         .falling-icons-row {
           display: flex;
           align-items: stretch;
@@ -522,8 +533,8 @@ export function SkillsSection() {
           position: relative;
           overflow: hidden;
           border-width: 1px;
-          border-style: dashed;
-          border-color: rgba(10, 186, 181, 0.35);
+          border-style: solid;
+          border-color: rgba(15, 23, 42, 0.22);
           border-radius: 14px;
           background: #ffffff;
           min-height: 320px;
@@ -539,10 +550,10 @@ export function SkillsSection() {
           background: #000000;
         }
         .dark .falling-icons-panel:first-child .falling-icons-box {
-          border-color: rgba(10, 186, 181, 0.35);
+          border-color: #ffffff;
         }
         .dark .falling-icons-panel:nth-child(2) .falling-icons-box {
-          border-color: rgba(212, 175, 55, 0.35);
+          border-color: #ffffff;
         }
         html.light .falling-icons-panel:first-child .falling-icons-box {
           border-color: rgba(10, 186, 181, 0.65);
@@ -568,28 +579,27 @@ export function SkillsSection() {
           display: flex; flex-direction: column; align-items: center; justify-content: center;
           gap: 4px;
           border-radius: 12px; border: 1px solid;
-          background: linear-gradient(180deg, #f9fafb 0%, #e7eaee 36%, #dfe3e8 100%);
+          background: var(--chip-face);
           position: relative; z-index: 1;
           cursor: grab; touch-action: pan-y pinch-zoom;
           user-select: none; -webkit-user-select: none;
           backface-visibility: hidden;
           -webkit-backface-visibility: hidden;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -4px 0 rgba(0,0,0,0.08), 0 8px 10px -12px rgba(0,0,0,0.38), 0 0 0 1px rgba(255,255,255,0.25);
+          box-shadow: 0 3px 0 0 var(--chip-lip);
         }
         .dark .falling-icon-chip {
-          background: linear-gradient(180deg, #1a1a1d 0%, #111214 28%, #090a0b 100%);
+          background: var(--chip-face);
           border-color: rgba(255,255,255,0.10);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -3px 0 rgba(0,0,0,0.52), 0 8px 14px -10px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.02);
+          box-shadow: 0 3px 0 0 var(--chip-lip);
         }
         .falling-icon-chip:active { cursor: grabbing; }
         .falling-icon-chip img {
           width: 24px; height: 24px; object-fit: contain;
           pointer-events: none; -webkit-user-drag: none;
           position: relative; z-index: 1;
-          filter: drop-shadow(0 2px 3px rgba(0,0,0,0.24));
         }
         .dark .falling-icon-chip img.invert-in-dark {
-          filter: invert(1) drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+          filter: invert(1);
         }
         .falling-icon-textmark {
           font-weight: 800;
@@ -623,13 +633,13 @@ export function SkillsSection() {
           .falling-icons-flow { padding: 16px 14px; gap: 8px; }
           .falling-icon-chip {
             width: 63px; height: 62px; border-radius: 12px; gap: 5px; padding: 5px 5px 7px;
-            background: linear-gradient(180deg, #f9fafb 0%, #e7eaee 36%, #dfe3e8 100%);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -4px 0 rgba(0,0,0,0.08), 0 8px 10px -12px rgba(0,0,0,0.38), 0 0 0 1px rgba(255,255,255,0.25);
+            background: var(--chip-face);
+            box-shadow: 0 3px 0 0 var(--chip-lip);
           }
           .dark .falling-icon-chip {
-            background: linear-gradient(180deg, #1a1a1d 0%, #111214 28%, #090a0b 100%);
+            background: var(--chip-face);
             border-color: rgba(255,255,255,0.10);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -3px 0 rgba(0,0,0,0.42), 0 8px 12px -12px rgba(0,0,0,0.84);
+            box-shadow: 0 3px 0 0 var(--chip-lip);
           }
           .falling-icon-chip img { width: 24px; height: 24px; }
           .falling-icon-textmark { font-size: 15px; }
@@ -648,15 +658,15 @@ export function SkillsSection() {
           .falling-icon-chip {
             width: 54px; height: 58px; border-radius: 12px; gap: 4px; padding: 6px 4px 6px;
               cursor: grab; touch-action: pan-y pinch-zoom;
-              background: linear-gradient(180deg, #f9fafb 0%, #e7eaee 36%, #dfe3e8 100%);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -4px 0 rgba(0,0,0,0.08), 0 8px 10px -12px rgba(0,0,0,0.38), 0 0 0 1px rgba(255,255,255,0.25);
+              background: var(--chip-face);
+            box-shadow: 0 3px 0 0 var(--chip-lip);
           }
           .dark .falling-icon-chip {
-            background: linear-gradient(180deg, #1a1a1d 0%, #111214 28%, #090a0b 100%);
+            background: var(--chip-face);
             border-color: rgba(255,255,255,0.10);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -3px 0 rgba(0,0,0,0.42), 0 8px 12px -12px rgba(0,0,0,0.84);
+            box-shadow: 0 3px 0 0 var(--chip-lip);
           }
-          .falling-icon-chip img { width: 22px; height: 22px; filter: none; }
+          .falling-icon-chip img { width: 22px; height: 22px; }
           .dark .falling-icon-chip img.invert-in-dark { filter: invert(1); }
           .falling-icon-textmark { font-size: 14px; }
           .falling-icon-name { font-size: 7.5px; }

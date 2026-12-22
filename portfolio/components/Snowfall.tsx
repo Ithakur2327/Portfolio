@@ -2,13 +2,27 @@
 
 import { useEffect, useRef } from "react";
 
-type Snowflake = {
+/*
+ * Snowfall tuned for a natural look:
+ *  - far flakes: small, soft dots that fall at varied speeds;
+ *  - near flakes: large, very soft out-of-focus blobs (no crisp shapes), a few,
+ *    falling faster in front of the others;
+ *  - wind: gusts that change every few seconds, which push every flake sideways
+ *    (near flakes feel the wind more, which gives depth);
+ *  - settling: snow builds up on surfaces only to a limit, then slides off, with
+ *    small periodic brush-offs.
+ */
+
+type Flake = {
   x: number;
   y: number;
+  near: boolean;
   radius: number;
+  size: number;
   speed: number;
   drift: number;
   sway: number;
+  windFactor: number;
   phase: number;
   opacity: number;
 };
@@ -34,19 +48,24 @@ type ShedParticle = {
   opacity: number;
 };
 
+const MAX_PIXEL_RATIO = 2;
+const MAX_FRAME_DELTA = 0.04;
+const MIN_FLAKES = 36;
+const MAX_FLAKES = 110;
+const FLAKES_PER_PX = 1 / 19000;
+const NEAR_SHARE = 0.1;
+const SNOW_RGB = "240, 246, 255";
+
 const SURFACE_BIN_SIZE = 4;
 const SURFACE_BUCKET_SIZE = 64;
 const SURFACE_REFRESH_MS = 900;
-const MAX_SHED_PARTICLES = 180;
-const MAX_PIXEL_RATIO = 2;
-const MAX_FRAME_DELTA = 0.04;
-const FLAKE_RGB = "236, 246, 255";
+const PILE_LIMIT = 2.4;
+const AVALANCHE_MS = 1700;
+const MAX_SHED_PARTICLES = 120;
 
-/* One soft, anti-aliased flake sprite. Drawing a pre-rendered sprite with
-   drawImage is far cheaper than building a path (or running shadowBlur) for
-   every flake on every frame, which is what made the old effect stutter. */
-function createFlakeSprite(): HTMLCanvasElement | null {
-  const size = 48;
+/* Small soft dot. */
+function createDotSprite(): HTMLCanvasElement | null {
+  const size = 32;
   const sprite = document.createElement("canvas");
   sprite.width = size;
   sprite.height = size;
@@ -54,10 +73,28 @@ function createFlakeSprite(): HTMLCanvasElement | null {
   if (!g) return null;
   const c = size / 2;
   const gradient = g.createRadialGradient(c, c, 0, c, c, c);
-  gradient.addColorStop(0, `rgba(${FLAKE_RGB}, 1)`);
-  gradient.addColorStop(0.5, `rgba(${FLAKE_RGB}, 0.95)`);
-  gradient.addColorStop(0.78, `rgba(${FLAKE_RGB}, 0.4)`);
-  gradient.addColorStop(1, `rgba(${FLAKE_RGB}, 0)`);
+  gradient.addColorStop(0, `rgba(${SNOW_RGB}, 1)`);
+  gradient.addColorStop(0.45, `rgba(${SNOW_RGB}, 0.85)`);
+  gradient.addColorStop(1, `rgba(${SNOW_RGB}, 0)`);
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, size, size);
+  return sprite;
+}
+
+/* Very soft out-of-focus blob for near flakes. */
+function createBokehSprite(): HTMLCanvasElement | null {
+  const size = 96;
+  const sprite = document.createElement("canvas");
+  sprite.width = size;
+  sprite.height = size;
+  const g = sprite.getContext("2d");
+  if (!g) return null;
+  const c = size / 2;
+  const gradient = g.createRadialGradient(c, c, 0, c, c, c);
+  gradient.addColorStop(0, `rgba(${SNOW_RGB}, 0.7)`);
+  gradient.addColorStop(0.35, `rgba(${SNOW_RGB}, 0.5)`);
+  gradient.addColorStop(0.7, `rgba(${SNOW_RGB}, 0.14)`);
+  gradient.addColorStop(1, `rgba(${SNOW_RGB}, 0)`);
   g.fillStyle = gradient;
   g.fillRect(0, 0, size, size);
   return sprite;
@@ -74,19 +111,20 @@ function isSurfacePointAllowed(surface: SnowSurface, x: number): boolean {
   return !surface.isAvatar || Math.abs(x - (surface.x + surface.width / 2)) <= surface.width * 0.3;
 }
 
-function createSnowflake(width: number, height: number, startAbove = false): Snowflake {
-  const isForeground = Math.random() < 0.08;
-  const radius = isForeground ? 2.1 + Math.random() * 0.7 : 0.25 + Math.random() * 1.1;
-
+function createFlake(width: number, height: number, startAbove = false): Flake {
+  const near = Math.random() < NEAR_SHARE;
   return {
     x: Math.random() * width,
-    y: startAbove ? -Math.random() * height : Math.random() * height,
-    radius,
-    speed: 15 + radius * 13 + Math.random() * 13,
-    drift: (Math.random() - 0.5) * 9,
-    sway: 2 + Math.random() * 4,
+    y: startAbove ? -Math.random() * 60 : Math.random() * height,
+    near,
+    radius: near ? 0 : 0.5 + Math.random() * 0.9,
+    size: near ? 12 + Math.random() * 12 : 0,
+    speed: near ? 95 + Math.random() * 35 : 42 + Math.random() * 62,
+    drift: (Math.random() - 0.5) * 6,
+    sway: near ? 10 + Math.random() * 8 : 6 + Math.random() * 10,
+    windFactor: near ? 1.1 : 0.55 + Math.random() * 0.4,
     phase: Math.random() * Math.PI * 2,
-    opacity: 0.14 + Math.random() * 0.38,
+    opacity: near ? 0.12 + Math.random() * 0.1 : 0.22 + Math.random() * 0.36,
   };
 }
 
@@ -97,20 +135,21 @@ export function Snowfall() {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d", { alpha: true });
     if (!canvas || !context) return;
-
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const sprite = createFlakeSprite();
-    if (!sprite) return;
+    const dotSprite = createDotSprite();
+    const bokehSprite = createBokehSprite();
+    if (!dotSprite || !bokehSprite) return;
 
     let width = 0;
     let height = 0;
     let animationFrame = 0;
     let previousTime = 0;
     let lastSurfaceRefresh = 0;
+    let lastAvalanche = 0;
     let wind = 0;
-    let targetWind = 0;
-    let windChangeIn = 0;
+    let gustTarget = 0;
+    let gustTimer = 0;
     let pointerX = -Infinity;
     let pointerY = -Infinity;
     let pointerBrushUntil = 0;
@@ -125,7 +164,7 @@ export function Snowfall() {
     let previousWindowScrollX = window.scrollX;
     let previousWindowScrollY = window.scrollY;
     let surfacesDirty = true;
-    let flakes: Snowflake[] = [];
+    let flakes: Flake[] = [];
     let surfaces: SnowSurface[] = [];
     let surfaceBuckets: SnowSurface[][] = [];
     const shedParticles: ShedParticle[] = [];
@@ -138,9 +177,8 @@ export function Snowfall() {
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-      const count = Math.min(220, Math.max(72, Math.round((width * height) / 8500)));
-      flakes = Array.from({ length: count }, () => createSnowflake(width, height));
+      const count = Math.min(MAX_FLAKES, Math.max(MIN_FLAKES, Math.round(width * height * FLAKES_PER_PX)));
+      flakes = Array.from({ length: count }, () => createFlake(width, height));
       surfacesDirty = true;
     };
 
@@ -205,12 +243,7 @@ export function Snowfall() {
           depth,
           snowBins,
           isAvatar,
-          position:
-            style.position === "fixed"
-              ? "fixed"
-              : style.position === "sticky"
-                ? "sticky"
-                : "flow",
+          position: style.position === "fixed" ? "fixed" : style.position === "sticky" ? "sticky" : "flow",
         });
         if (nextSurfaces.length >= 320) break;
       }
@@ -219,6 +252,63 @@ export function Snowfall() {
       rebuildSurfaceBuckets();
       surfacesDirty = false;
       lastSurfaceRefresh = time;
+    };
+
+    /* Loose snow slides sideways (with the wind) and falls. */
+    const emitShed = (surface: SnowSurface, bin: number, count: number) => {
+      for (let k = 0; k < count; k += 1) {
+        if (shedParticles.length >= MAX_SHED_PARTICLES) return;
+        const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE + (Math.random() - 0.5) * SURFACE_BIN_SIZE;
+        if (!isSurfacePointAllowed(surface, x)) continue;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        shedParticles.push({
+          x,
+          y: getSurfaceY(surface, x) - 1,
+          vx: side * (8 + Math.random() * 18) + wind * 0.6,
+          vy: 8 + Math.random() * 14,
+          radius: 0.5 + Math.random() * 0.8,
+          life: 0.8 + Math.random() * 0.6,
+          opacity: 0.45 + Math.random() * 0.35,
+        });
+      }
+    };
+
+    /* Snow builds up only to PILE_LIMIT. A full bin sheds the new flake, and the
+       neighbours take a share so the pile keeps a soft, rounded shape. */
+    const depositSnow = (surface: SnowSurface, bin: number, amount: number) => {
+      const current = surface.depth[bin];
+      const room = PILE_LIMIT - current;
+      if (room <= 0.05) {
+        emitShed(surface, bin, 1);
+        return;
+      }
+      if (current <= 0.08) surface.snowBins += 1;
+      surface.depth[bin] = current + Math.min(room, amount);
+
+      const spill = amount * 0.3;
+      for (const neighbour of [bin - 1, bin + 1]) {
+        if (neighbour < 0 || neighbour >= surface.depth.length) continue;
+        const neighbourRoom = PILE_LIMIT * 0.6 - surface.depth[neighbour];
+        if (neighbourRoom <= 0) continue;
+        if (surface.depth[neighbour] <= 0.08) surface.snowBins += 1;
+        surface.depth[neighbour] += Math.min(neighbourRoom, spill);
+      }
+    };
+
+    /* Periodic brush-off: piles near the limit partly slide away. */
+    const avalanche = () => {
+      for (const surface of surfaces) {
+        for (let bin = 0; bin < surface.depth.length; bin += 1) {
+          const depth = surface.depth[bin];
+          if (depth < PILE_LIMIT * 0.9 || Math.random() > 0.5) continue;
+          surface.depth[bin] = depth * 0.4;
+          if (surface.depth[bin] <= 0.08) {
+            surface.depth[bin] = 0;
+            surface.snowBins -= 1;
+          }
+          emitShed(surface, bin, 2);
+        }
+      }
     };
 
     const drawSnowCaps = (pointerActive: boolean, delta: number) => {
@@ -236,7 +326,7 @@ export function Snowfall() {
             const y = getSurfaceY(surface, x) - surface.depth[bin] / 2;
             const distance = Math.hypot(x - pointerX, y - pointerY);
             if (distance < 38 && shedParticles.length < MAX_SHED_PARTICLES) {
-              const removed = Math.min(surface.depth[bin], delta * 14 * (1 - distance / 38));
+              const removed = Math.min(surface.depth[bin], delta * 12 * (1 - distance / 38));
               const nextDepth = surface.depth[bin] - removed;
               if (nextDepth <= 0.08) {
                 surface.depth[bin] = 0;
@@ -248,11 +338,11 @@ export function Snowfall() {
                 shedParticles.push({
                   x,
                   y: getSurfaceY(surface, x) - surface.depth[bin],
-                  vx: (Math.random() - 0.5) * 28 - pointerVelocityX * 0.018,
-                  vy: 12 + Math.random() * 24 + pointerVelocityY * 0.018,
-                  radius: 0.45 + Math.random() * 1.15,
+                  vx: (Math.random() - 0.5) * 24 - pointerVelocityX * 0.018,
+                  vy: 10 + Math.random() * 18 + pointerVelocityY * 0.018,
+                  radius: 0.45 + Math.random() * 0.9,
                   life: 0.7 + Math.random() * 0.45,
-                  opacity: 0.45 + Math.random() * 0.45,
+                  opacity: 0.45 + Math.random() * 0.4,
                 });
               }
             }
@@ -261,9 +351,9 @@ export function Snowfall() {
 
         if (surface.snowBins === 0) continue;
 
-        const gradient = context.createLinearGradient(0, surface.y - 8, 0, surface.y);
-        gradient.addColorStop(0, "rgba(248, 251, 255, 0.98)");
-        gradient.addColorStop(1, "rgba(221, 234, 246, 0.68)");
+        const gradient = context.createLinearGradient(0, surface.y - PILE_LIMIT, 0, surface.y);
+        gradient.addColorStop(0, "rgba(248, 251, 255, 0.96)");
+        gradient.addColorStop(1, "rgba(221, 234, 246, 0.7)");
         context.fillStyle = gradient;
 
         let runStart = -1;
@@ -289,13 +379,13 @@ export function Snowfall() {
       }
     };
 
+    /* A scroll burst brushes loose snow off whatever is moving. */
     const shedAccumulatedSnow = () => {
       for (const surface of surfaces) {
         for (let bin = 0; bin < surface.depth.length; bin += 1) {
           if (shedParticles.length >= MAX_SHED_PARTICLES) return;
           const depth = surface.depth[bin];
           if (depth <= 0.08) continue;
-
           const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
           if (!isSurfacePointAllowed(surface, x)) continue;
           surface.depth[bin] = 0;
@@ -303,11 +393,11 @@ export function Snowfall() {
           shedParticles.push({
             x,
             y: getSurfaceY(surface, x) - depth,
-            vx: (Math.random() - 0.5) * 32,
-            vy: 16 + Math.random() * 28,
-            radius: 0.65 + Math.random() * 1.15,
+            vx: (Math.random() - 0.5) * 26,
+            vy: 14 + Math.random() * 20,
+            radius: 0.6 + Math.random() * 0.9,
             life: 0.75 + Math.random() * 0.5,
-            opacity: 0.5 + Math.random() * 0.45,
+            opacity: 0.5 + Math.random() * 0.4,
           });
         }
       }
@@ -326,15 +416,19 @@ export function Snowfall() {
       if (!scrolling && (surfacesDirty || time - lastSurfaceRefresh > SURFACE_REFRESH_MS)) {
         refreshSurfaces(time);
       }
+      if (!scrolling && time - lastAvalanche > AVALANCHE_MS) {
+        lastAvalanche = time;
+        avalanche();
+      }
 
-      windChangeIn -= delta;
-      if (windChangeIn <= 0) {
-        targetWind = (Math.random() - 0.5) * 24;
-        windChangeIn = 4 + Math.random() * 4;
+      // Gusts: a new target every few seconds, eased in, so the wind swells and fades.
+      gustTimer -= delta;
+      if (gustTimer <= 0) {
+        gustTarget = 4 + Math.random() * 22 - (Math.random() < 0.3 ? 12 : 0);
+        gustTimer = 4 + Math.random() * 4;
       }
       const pointerWind = time < pointerWindUntil ? pointerWindTarget : 0;
-      const windTarget = targetWind * 0.35 + pointerWind;
-      wind += (windTarget - wind) * Math.min(delta * 2.4, 1);
+      wind += (gustTarget + pointerWind - wind) * Math.min(delta * 0.9, 1);
 
       context.clearRect(0, 0, width, height);
       drawSnowCaps(time < pointerBrushUntil, delta);
@@ -342,15 +436,14 @@ export function Snowfall() {
       pointerVelocityY *= Math.exp(-delta * 6);
 
       for (const flake of flakes) {
-        flake.phase += delta * (0.45 + flake.radius * 0.2);
-        const nextX =
-          flake.x + (flake.drift + wind * 0.72 + Math.sin(flake.phase) * flake.sway) * delta;
+        flake.phase += delta * (0.5 + flake.speed / 200);
+        const sideways = flake.drift + wind * flake.windFactor + Math.sin(flake.phase) * flake.sway;
+        const nextX = flake.x + sideways * delta;
         const nextY = flake.y + flake.speed * delta;
 
         let landingSurface: SnowSurface | undefined;
         let landingBin = -1;
         let landingY = Infinity;
-
         const bucket =
           surfaceBuckets[
             Math.max(0, Math.min(surfaceBuckets.length - 1, Math.floor(nextX / SURFACE_BUCKET_SIZE)))
@@ -358,13 +451,12 @@ export function Snowfall() {
         for (const surface of bucket) {
           if (nextX < surface.x || nextX > surface.x + surface.width) continue;
           const maximumSurfaceY = surface.y + (surface.isAvatar ? surface.width / 2 : 0);
-          if (nextY + flake.radius < surface.y - 8 || flake.y > maximumSurfaceY) continue;
-
+          if (nextY + 1 < surface.y - 8 || flake.y > maximumSurfaceY) continue;
           const bin = Math.min(surface.depth.length - 1, Math.floor((nextX - surface.x) / SURFACE_BIN_SIZE));
           if (!isSurfacePointAllowed(surface, nextX)) continue;
           const topX = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
           const top = getSurfaceY(surface, topX) - surface.depth[bin];
-          if (flake.y <= top && nextY + flake.radius >= top && top < landingY) {
+          if (flake.y <= top && nextY + 1 >= top && top < landingY) {
             landingSurface = surface;
             landingBin = bin;
             landingY = top;
@@ -372,55 +464,45 @@ export function Snowfall() {
         }
 
         if (landingSurface && landingBin >= 0) {
-          const deposit = flake.radius > 1.8 ? 3.4 : 2.2;
-          const addSnow = (bin: number, amount: number) => {
-            if (landingSurface.depth[bin] <= 0.08) landingSurface.snowBins += 1;
-            landingSurface.depth[bin] = Math.min(8, landingSurface.depth[bin] + amount);
-          };
-          addSnow(landingBin, deposit);
-          if (landingBin > 0) addSnow(landingBin - 1, deposit * 0.28);
-          if (landingBin < landingSurface.depth.length - 1) addSnow(landingBin + 1, deposit * 0.28);
-          Object.assign(flake, createSnowflake(width, height, true));
+          depositSnow(landingSurface, landingBin, flake.near ? 0.6 : 0.4);
+          Object.assign(flake, createFlake(width, height, true));
           continue;
         }
 
         flake.x = nextX;
         flake.y = nextY;
-        if (flake.y > height + flake.radius) {
-          Object.assign(flake, createSnowflake(width, height, true));
-        } else if (flake.x < -8) {
-          flake.x = width + 8;
-        } else if (flake.x > width + 8) {
-          flake.x = -8;
+        if (flake.y > height + 30) {
+          Object.assign(flake, createFlake(width, height, true));
+        } else if (flake.x < -40) {
+          flake.x = width + 30;
+        } else if (flake.x > width + 40) {
+          flake.x = -30;
         }
 
-        // Large foreground flakes get a soft halo, which gives the depth the
-        // old blurred layer used to provide — without a full-screen filter.
-        if (flake.radius > 1.8) {
-          const halo = flake.radius * 4.2;
-          context.globalAlpha = flake.opacity * 0.28;
-          context.drawImage(sprite, flake.x - halo, flake.y - halo, halo * 2, halo * 2);
+        if (flake.near) {
+          const size = flake.size;
+          context.globalAlpha = flake.opacity;
+          context.drawImage(bokehSprite, flake.x - size / 2, flake.y - size / 2, size, size);
+        } else {
+          const size = flake.radius * 2.6;
+          context.globalAlpha = flake.opacity;
+          context.drawImage(dotSprite, flake.x - size / 2, flake.y - size / 2, size, size);
         }
-
-        const body = flake.radius * 2.2;
-        context.globalAlpha = flake.opacity;
-        context.drawImage(sprite, flake.x - body / 2, flake.y - body / 2, body, body);
       }
 
       for (let index = shedParticles.length - 1; index >= 0; index -= 1) {
         const particle = shedParticles[index];
         particle.life -= delta;
-        particle.vy += 28 * delta;
+        particle.vy += 24 * delta;
         particle.x += particle.vx * delta;
         particle.y += particle.vy * delta;
         if (particle.life <= 0) {
           shedParticles.splice(index, 1);
           continue;
         }
-
-        const size = particle.radius * 2.2;
+        const size = particle.radius * 2.6;
         context.globalAlpha = particle.opacity * Math.min(1, particle.life * 1.8);
-        context.drawImage(sprite, particle.x - size / 2, particle.y - size / 2, size, size);
+        context.drawImage(dotSprite, particle.x - size / 2, particle.y - size / 2, size, size);
       }
       context.globalAlpha = 1;
     };
@@ -446,7 +528,7 @@ export function Snowfall() {
     const handlePointerMove = (event: PointerEvent) => {
       updatePointer(event);
       if (event.pointerType === "mouse" || event.pointerType === "pen") {
-        pointerWindTarget = Math.max(-80, Math.min(80, pointerVelocityX * 0.2));
+        pointerWindTarget = Math.max(-60, Math.min(60, pointerVelocityX * 0.15));
         pointerWindUntil = performance.now() + 240;
       }
     };
@@ -454,10 +536,6 @@ export function Snowfall() {
     const handlePointerDown = (event: PointerEvent) => {
       updatePointer(event);
       pointerBrushUntil = performance.now() + 900;
-      if (event.pointerType === "mouse" || event.pointerType === "pen") {
-        pointerWindTarget = Math.max(-80, Math.min(80, pointerVelocityX * 0.2));
-        pointerWindUntil = performance.now() + 240;
-      }
     };
 
     const handlePointerUp = (event: PointerEvent) => {
@@ -486,7 +564,6 @@ export function Snowfall() {
         const deltaY = window.scrollY - previousWindowScrollY;
         previousWindowScrollX = window.scrollX;
         previousWindowScrollY = window.scrollY;
-
         for (const surface of surfaces) {
           if (surface.position === "fixed") continue;
           if (surface.position === "sticky") {
