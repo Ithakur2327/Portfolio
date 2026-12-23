@@ -9,25 +9,16 @@ import { useTheme } from "./ThemeProvider";
 
 type Rect = { left: number; top: number; width: number; height: number };
 /* Where the card sat on screen when it was clicked (and the scroll position then). */
-export type OriginRect = Rect & { scrollY: number };
+export type OriginRect = Rect & { scrollY: number; el: HTMLElement | null };
 
 function captureOrigin(el: HTMLElement | null): OriginRect | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  return { left: r.left, top: r.top, width: r.width, height: r.height, scrollY: window.scrollY };
-}
-
-/* Transform that puts a box of size `base` exactly over the box `from`. */
-function zoomBetween(from: Rect, base: Rect) {
-  return {
-    x: from.left + from.width / 2 - (base.left + base.width / 2),
-    y: from.top + from.height / 2 - (base.top + base.height / 2),
-    sx: from.width / base.width,
-    sy: from.height / base.height,
-  };
+  return { left: r.left, top: r.top, width: r.width, height: r.height, scrollY: window.scrollY, el };
 }
 
 const ZOOM_S = 0.46;
+const CLOSE_S = 0.5;
 const OPEN_EASE = [0.22, 1, 0.36, 1] as const;
 
 const SF   = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif";
@@ -267,7 +258,7 @@ export function ProjectCard({ proj, index, visible, isDesktop, isHidden, onOpen,
   );
 }
 
-export function ProjectModal({ proj, index, onClose, isDesktop, origin }: { proj: Project; index: number; onClose: () => void; isDesktop: boolean; scope?: string; origin?: OriginRect | null }) {
+export function ProjectModal({ proj, index, onClose, isDesktop, origin, onCloseStart }: { proj: Project; index: number; onClose: () => void; isDesktop: boolean; origin?: OriginRect | null; onCloseStart?: () => void }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const { theme } = useTheme();
@@ -278,15 +269,16 @@ export function ProjectModal({ proj, index, onClose, isDesktop, origin }: { proj
   const sheet = !isDesktop;
   const sheetTransition = { type: "spring" as const, stiffness: 280, damping: 30, mass: 0.85 };
 
-  /* The card itself zooms: opening starts exactly over the card and eases to the
-     centred size; closing runs the same path back to the card's current place. */
+  /* Open and close are one motion. The modal frame travels between the card's
+     rectangle and its full size, its content fades out as it closes, and the card
+     sits underneath, so the closing frame lands exactly on the card. */
   const mo = useMotionValue(0);
+  const mf = useMotionValue(sheet ? 1 : 0);
+  const mc = useMotionValue(sheet ? 1 : 0);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const msx = useMotionValue(1);
   const msy = useMotionValue(1);
-  const mrx = useMotionValue(0);
-  const baseRectRef = useRef<Rect | null>(null);
   const originRef = useRef<OriginRect | null>(origin ?? null);
   const closingRef = useRef(false);
 
@@ -297,46 +289,70 @@ export function ProjectModal({ proj, index, onClose, isDesktop, origin }: { proj
 
   useLayoutEffect(() => {
     if (sheet) return;
-    const el = modalRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const base = { left: r.left, top: r.top, width: r.width, height: r.height };
-    baseRectRef.current = base;
+    const modal = modalRef.current;
     const from = originRef.current;
-    if (!from) return;
-    const t = zoomBetween(from, base);
-    mx.set(t.x); my.set(t.y); msx.set(t.sx); msy.set(t.sy); mrx.set(8);
+    if (!modal || !from) { mf.set(1); mc.set(1); return; }
+    const base = modal.getBoundingClientRect();
+    if (!base.width || !base.height) { mf.set(1); mc.set(1); return; }
+    mx.set(from.left - base.left);
+    my.set(from.top - base.top);
+    msx.set(from.width / base.width);
+    msy.set(from.height / base.height);
+    mf.set(1);
+    mc.set(0);
     const controls = [
       animate(mx, 0, { duration: ZOOM_S, ease: OPEN_EASE }),
       animate(my, 0, { duration: ZOOM_S, ease: OPEN_EASE }),
       animate(msx, 1, { duration: ZOOM_S, ease: OPEN_EASE }),
       animate(msy, 1, { duration: ZOOM_S, ease: OPEN_EASE }),
-      animate(mrx, 0, { duration: ZOOM_S, ease: OPEN_EASE }),
+      animate(mc, 1, { duration: 0.3, delay: ZOOM_S * 0.45, ease: "easeOut" }),
     ];
     return () => controls.forEach(c => c.stop());
-  }, [sheet, mx, my, msx, msy, mrx]);
+  }, [sheet, mf, mc, mx, my, msx, msy]);
 
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
-    const base = baseRectRef.current;
+    const modal = modalRef.current;
     const from = originRef.current;
-    if (sheet || !base || !from) {
+    if (sheet || !modal || !from) {
       animate(mo, 0, { duration: 0.2 });
       window.setTimeout(onClose, 220);
       return;
     }
-    // If the page scrolled, the card has moved by the same amount.
-    const scrolled = window.scrollY - from.scrollY;
-    const t = zoomBetween({ ...from, top: from.top - scrolled }, base);
-    animate(mx, t.x, { duration: ZOOM_S, ease: OPEN_EASE });
-    animate(my, t.y, { duration: ZOOM_S, ease: OPEN_EASE });
-    animate(msx, t.sx, { duration: ZOOM_S, ease: OPEN_EASE });
-    animate(msy, t.sy, { duration: ZOOM_S, ease: OPEN_EASE });
-    animate(mrx, 8, { duration: ZOOM_S, ease: OPEN_EASE });
-    animate(mo, 0, { duration: ZOOM_S });
-    window.setTimeout(onClose, ZOOM_S * 1000 + 30);
-  }, [sheet, onClose, mo, mx, my, msx, msy, mrx]);
+
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+    document.body.classList.remove("modal-open");
+
+    // The frame's un-transformed box (its transform origin is the top-left corner).
+    const rect = modal.getBoundingClientRect();
+    const sx = msx.get() || 1;
+    const sy = msy.get() || 1;
+    const baseLeft = rect.left - mx.get();
+    const baseTop = rect.top - my.get();
+    const baseWidth = rect.width / sx;
+    const baseHeight = rect.height / sy;
+
+    // The card's place right now.
+    const live = from.el && from.el.isConnected ? from.el.getBoundingClientRect() : null;
+    const cardLeft = live ? live.left : from.left;
+    const cardTop = live ? live.top : from.top - (window.scrollY - from.scrollY);
+    const cardWidth = live ? live.width : from.width;
+    const cardHeight = live ? live.height : from.height;
+
+    // 1. The content fades, and the frame shrinks onto the card's exact rectangle.
+    animate(mc, 0, { duration: CLOSE_S * 0.3, ease: "easeIn" });
+    animate(mx, cardLeft - baseLeft, { duration: CLOSE_S, ease: OPEN_EASE });
+    animate(my, cardTop - baseTop, { duration: CLOSE_S, ease: OPEN_EASE });
+    animate(msx, cardWidth / baseWidth, { duration: CLOSE_S, ease: OPEN_EASE });
+    animate(msy, cardHeight / baseHeight, { duration: CLOSE_S, ease: OPEN_EASE });
+    // 2. The card, already in place underneath, takes over as the frame fades out.
+    window.setTimeout(() => onCloseStart?.(), CLOSE_S * 600);
+    animate(mf, 0, { duration: CLOSE_S * 0.4, delay: CLOSE_S * 0.6, ease: "easeInOut" });
+    animate(mo, 0, { duration: CLOSE_S });
+    window.setTimeout(onClose, CLOSE_S * 1000 + 30);
+  }, [sheet, onClose, onCloseStart, mo, mf, mc, mx, my, msx, msy]);
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
@@ -543,11 +559,11 @@ export function ProjectModal({ proj, index, onClose, isDesktop, origin }: { proj
             boxShadow: "0 12px 28px -8px rgba(0,0,0,0.45)",
             overflow: "hidden",
             willChange: "transform, opacity",
-            transformPerspective: sheet ? undefined : 1400,
-            ...(sheet ? {} : { x: mx, y: my, scaleX: msx, scaleY: msy, rotateX: mrx }),
+            ...(sheet ? {} : { x: mx, y: my, scaleX: msx, scaleY: msy, opacity: mf, transformOrigin: "0 0" }),
             ["--pm-dash" as string]: dashColor,
           } as MotionStyle}
         >
+          <motion.div style={{ opacity: mc, display: "block" }}>
           <div className="pm-body">
           {sheet ? (
             <>
@@ -567,6 +583,7 @@ export function ProjectModal({ proj, index, onClose, isDesktop, origin }: { proj
             </>
           )}
           </div>
+          </motion.div>
         </motion.div>
       </div>
     </>

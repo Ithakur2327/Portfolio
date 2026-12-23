@@ -69,7 +69,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide, scope 
       <AnimatePresence onExitComplete={() => setCoveredName(null)}>
         {active && activeIndex !== null && (
           <LayoutGroup id={`project-${scope}-${active.name}`}>
-            <ProjectModal key="modal" proj={active} index={activeIndex} isDesktop={isDesktop} onClose={() => setActiveIndex(null)} scope={scope} origin={origin} />
+            <ProjectModal key="modal" proj={active} index={activeIndex} isDesktop={isDesktop} onClose={() => setActiveIndex(null)} origin={origin} onCloseStart={() => setCoveredName(null)} />
           </LayoutGroup>
         )}
       </AnimatePresence>

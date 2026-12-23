@@ -532,7 +532,7 @@ export function SkillsSection() {
         .falling-icons-box {
           position: relative;
           overflow: hidden;
-          border-width: 1px;
+          border-width: 0.75px;
           border-style: solid;
           border-color: rgba(15, 23, 42, 0.22);
           border-radius: 14px;
@@ -550,10 +550,10 @@ export function SkillsSection() {
           background: #000000;
         }
         .dark .falling-icons-panel:first-child .falling-icons-box {
-          border-color: #ffffff;
+          border-color: rgba(255, 255, 255, 0.24);
         }
         .dark .falling-icons-panel:nth-child(2) .falling-icons-box {
-          border-color: #ffffff;
+          border-color: rgba(255, 255, 255, 0.24);
         }
         html.light .falling-icons-panel:first-child .falling-icons-box {
           border-color: rgba(10, 186, 181, 0.65);

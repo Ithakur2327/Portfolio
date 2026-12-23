@@ -25,8 +25,8 @@ const PEN_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 const PEN_LAND_DURATION = 0.15;
 const PEN_LIFT_DURATION = 0.2;
 const PEN_LIFT_OVERLAP = 0.06;
-const PEN_LIFT_DISTANCE = 24;   // viewBox units, along the pen axis
-const PEN_SCALE = 2;            // pen length relative to the signature height
+const PEN_LIFT_DISTANCE = 12;   // viewBox units, along the pen axis
+const PEN_SCALE = 1.1;            // pen length relative to the signature height
 const PEN_ANGLE = 45;
 const PEN_COLOR = "#d4af37";   // golden pen
 const TRAVEL_WEIGHT = 0.6;      // pen-raised travel is quicker than writing
@@ -220,10 +220,10 @@ function InkRun({
 function TechnicalPen(props: React.ComponentProps<"g">) {
   return (
     <g {...props}>
-      <path d="M-5 -34V-74Q-5 -76 -3 -76H3Q5 -76 5 -74V-34Z" style={{ fill: "var(--bg-base)" }} stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" />
+      <path d="M-5 -34V-74Q-5 -76 -3 -76H3Q5 -76 5 -74V-34Z" style={{ fill: "var(--bg-base)" }} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" />
       <path d="M-5.5 -30H5.5V-34H-5.5Z" fill="currentColor" stroke="none" />
-      <path d="M-4.5 -14H4.5V-30H-4.5Z" style={{ fill: "var(--bg-base)" }} stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" />
-      <path d="M-1.5 -6L-4.5 -14H4.5L1.5 -6Z" style={{ fill: "var(--bg-base)" }} stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" />
+      <path d="M-4.5 -14H4.5V-30H-4.5Z" style={{ fill: "var(--bg-base)" }} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M-1.5 -6L-4.5 -14H4.5L1.5 -6Z" style={{ fill: "var(--bg-base)" }} stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round" />
       <path d="M0 0V-6" stroke="currentColor" strokeWidth={1.8} />
     </g>
   );
