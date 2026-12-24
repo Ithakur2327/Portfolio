@@ -306,7 +306,22 @@ export function Footer() {
           background: var(--border);
         }
 
-        /* Full-width rule that continues the panel's bottom edge. */
+        /* Continue the panel sides to the logo rule without drawing a second bottom edge. */
+        .sections-panel .s3d__face {
+          border-bottom: 0 !important;
+          border-bottom-left-radius: 0 !important;
+          border-bottom-right-radius: 0 !important;
+        }
+        .sections-panel .s3d__wall {
+          border-bottom-left-radius: 0;
+          border-bottom-right-radius: 0;
+          box-shadow:
+            inset 0 1px 0 var(--s3d-wall-edge),
+            inset 1px 0 0 var(--s3d-wall-edge),
+            inset -1px 0 0 var(--s3d-wall-edge);
+        }
+
+        /* Single full-width rule above the logotype. */
         .ft-footer-rule {
           position: relative;
           left: 50%;
@@ -335,8 +350,8 @@ export function Footer() {
           box-sizing: border-box;
           opacity: 1;
         }
-        .ft-logotype .fgt-svg-wrap { height: clamp(110px, 15vw, 230px); }
-        .ft-logotype .fgt-svg { height: clamp(110px, 15vw, 230px); }
+        .ft-logotype .fgt-svg-wrap { height: clamp(64px, 7.5vw, 120px); }
+        .ft-logotype .fgt-svg { height: clamp(64px, 7.5vw, 120px); }
 
         /* ── Big pixel text base (unchanged) ── */
         .fgt-outer {
@@ -370,8 +385,6 @@ export function Footer() {
 
         ${mq.mobile} {
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
-          .ft-social-name span { display: none; }
-          .ft-social-link .ft-arrow { display: none; }
           .ft-social-link { justify-content: flex-start; padding: 8px 0; }
           .ft-sign-block { width: min(100%, 150px); }
           .ft-cta { height: 32px; padding: 0 10px; font-size: 12px; }
@@ -440,7 +453,7 @@ function ArrowIcon() {
    it rises fully into view as the footer scrolls in, and sinks back when scrolling up. */
 export function FooterLogotype() {
   const ref = React.useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 60%"] });
   const y = useTransform(scrollYProgress, [0, 1], ["50%", "0%"]);
 
   return (

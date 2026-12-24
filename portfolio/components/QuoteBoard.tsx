@@ -83,6 +83,14 @@ export function QuoteBoard() {
           from { opacity: 0; transform: translate3d(0,7px,0); }
           to { opacity: 1; transform: translate3d(0,0,0); }
         }
+        .qb-stage::before {
+          content: "";
+          position: absolute;
+          inset: -28px;
+          border-radius: 50%;
+          background: radial-gradient(closest-side, color-mix(in srgb, #0abab5 12%, transparent), transparent);
+          pointer-events: none;
+        }
         @media (max-width: 480px) {
           .qb-shell { width: calc(100% - 24px); padding: 32px 0 30px; }
           .qb-stage { min-height: 184px; }
