@@ -13,10 +13,16 @@ const GOLD = "#D4AF37";
 
 // [[double brackets]] = highlighted words (they light up one after another as you scroll)
 const PARAGRAPHS = [
-  `I'm [[Indresh Thakur]], a [[full-stack developer]] building at the edge of [[AI-powered products]]. I like turning rough ideas into software people actually use, and I care as much about how it feels as how it works.`,
-  `Most of my time goes into [[end-to-end web apps]]: clean React and Next.js interfaces up front, Node.js and FastAPI behind them, and [[LLM and RAG workflows]] where they genuinely help. I've [[freelanced]] with clients and recently finished a remote [[full-stack internship]].`,
-  `Away from client work I keep sharp with [[data structures and algorithms]] and [[open source]]. I care about [[clean code]] and [[clear communication]], and I try to learn something new every week.`,
-];
+ 
+
+  `I'm [[Indresh Thakur]], an [[AI Software Developer]] passionate about building intelligent products and turning ideas into [[real-world solutions]]. I enjoy creating software that combines innovation, functionality, and thoughtful design.`,
+
+  `My focus is on [[AI-powered applications]], [[Generative AI]], [[LLM workflows]], and [[agentic systems]]. I love exploring how AI can simplify complex problems and create more meaningful digital experiences.`,
+
+  `Beyond building products, I spend time improving my [[problem-solving]] skills, exploring [[system design]], and contributing to [[open source]]. Through [[freelance projects]], I value clean code, continuous learning, and building things that matter.`
+]
+
+
 
 const countHighlights = (s: string) => (s.match(/\[\[/g) ?? []).length;
 const STARTS = PARAGRAPHS.map((_, i) => PARAGRAPHS.slice(0, i).reduce((n, p) => n + countHighlights(p), 0));

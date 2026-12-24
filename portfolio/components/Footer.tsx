@@ -306,22 +306,17 @@ export function Footer() {
           background: var(--border);
         }
 
-        /* Continue the panel sides to the logo rule without drawing a second bottom edge. */
+        /* The panel has no bottom edge of its own: its sides run down into the rule below. */
         .sections-panel .s3d__face {
           border-bottom: 0 !important;
           border-bottom-left-radius: 0 !important;
           border-bottom-right-radius: 0 !important;
+          box-shadow: inset 0 1px 0 var(--s3d-hi) !important;
         }
-        .sections-panel .s3d__wall {
-          border-bottom-left-radius: 0;
-          border-bottom-right-radius: 0;
-          box-shadow:
-            inset 0 1px 0 var(--s3d-wall-edge),
-            inset 1px 0 0 var(--s3d-wall-edge),
-            inset -1px 0 0 var(--s3d-wall-edge);
-        }
+        .sections-panel .s3d__wall { box-shadow: none !important; }
+        .ft-footer-rule { margin-top: 0 !important; }
 
-        /* Single full-width rule above the logotype. */
+        /* Full-width rule that continues the panel's bottom edge. */
         .ft-footer-rule {
           position: relative;
           left: 50%;
@@ -335,9 +330,9 @@ export function Footer() {
            edge, and it rises fully into view as the footer scrolls in. */
         .ft-logotype {
           position: relative;
-          left: 50%;
-          margin-left: -50vw;
-          width: 100vw;
+          width: min(calc(100vw - 24px), calc(var(--content-width-inset) * 1.1));
+          margin: 0 auto;
+          padding-bottom: clamp(14px, 2vw, 26px);
           overflow: hidden;
         }
         .ft-logotype .fgt-outer {
@@ -385,7 +380,7 @@ export function Footer() {
 
         ${mq.mobile} {
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
-          .ft-social-link { justify-content: flex-start; padding: 8px 0; }
+          .ft-social-link { justify-content: space-between; padding: 8px 0; }
           .ft-sign-block { width: min(100%, 150px); }
           .ft-cta { height: 32px; padding: 0 10px; font-size: 12px; }
         }
@@ -453,7 +448,7 @@ function ArrowIcon() {
    it rises fully into view as the footer scrolls in, and sinks back when scrolling up. */
 export function FooterLogotype() {
   const ref = React.useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 60%"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
   const y = useTransform(scrollYProgress, [0, 1], ["50%", "0%"]);
 
   return (
