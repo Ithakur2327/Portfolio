@@ -73,6 +73,10 @@ function FluidGradientText({ text }: { text: string }) {
   const gx1 = useTransform(mouseX, v => v - spread);
   const gx2 = useTransform(mouseX, v => v + spread);
 
+  // The glyphs sit low in their viewBox; this shifts the window so the ink is centred
+  // both ways, and nudges it left so it sits on the panel's centre line.
+  const LOGO_VIEW_X = 15;
+  const LOGO_VIEW_Y = 156;
   const tl = VW; // the logotype spans the whole viewBox, edge to edge
 
 
@@ -90,7 +94,7 @@ function FluidGradientText({ text }: { text: string }) {
       <div className="fgt-svg-wrap">
       <svg
         className="fgt-svg"
-        viewBox={`0 0 ${VW} ${VH}`}
+        viewBox={`${LOGO_VIEW_X} ${LOGO_VIEW_Y} ${VW} ${VH}`}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="none"
@@ -330,9 +334,9 @@ export function Footer() {
            edge, and it rises fully into view as the footer scrolls in. */
         .ft-logotype {
           position: relative;
-          width: min(calc(100vw - 24px), calc(var(--content-width-inset) * 1.1));
-          margin: 0 auto;
-          padding-bottom: clamp(14px, 2vw, 26px);
+          width: calc(100% + 40px);
+          margin: 0 -20px;
+          padding-bottom: 0;
           overflow: hidden;
         }
         .ft-logotype .fgt-outer {
@@ -379,6 +383,7 @@ export function Footer() {
         }
 
         ${mq.mobile} {
+          .ft-logotype { width: 100%; margin: 0; }
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
           .ft-social-link { justify-content: space-between; padding: 8px 0; }
           .ft-sign-block { width: min(100%, 150px); }
