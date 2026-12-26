@@ -45,7 +45,7 @@ function Sparkles() {
     });
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = canvas.clientWidth;
       H = canvas.clientHeight;
       if (!W || !H) return;
@@ -65,7 +65,7 @@ function Sparkles() {
     const draw = () => {
       raf = requestAnimationFrame(draw);
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = "#0abab5";
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
         d.phase += d.speed;

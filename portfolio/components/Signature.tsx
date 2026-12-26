@@ -30,7 +30,7 @@ const PEN_SCALE = 1.1;            // pen length relative to the signature height
 const PEN_ANGLE = 45;
 const PEN_COLOR = "#d4af37";   // golden pen
 const TRAVEL_WEIGHT = 0.6;      // pen-raised travel is quicker than writing
-const STROKE_WIDTH = 5.0;
+const STROKE_WIDTH = 6.2;
 const IN_VIEW_MARGIN = "0px 0px -96px 0px";
 
 /* Timeline positions, in ink-length units. Writing is weighted by length,

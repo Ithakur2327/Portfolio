@@ -1,65 +1,19 @@
 "use client";
-import { useState } from "react";
 import { useReveal } from "./useReveal";
 import { SectionTitleIcon } from "./SectionIcon";
-import { cond, mq } from "@/lib/breakpoints";
+import { mq } from "@/lib/breakpoints";
+
+/* The list layout follows the certifications list of ncdai/chanhdai.com (MIT License, Copyright (c) 2026 Chánh Đại). */
 
 const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif";
 const MONO = "'Geist Mono', monospace";
 
-const CERTIFICATIONS = [
-  {
-    title: "MERN Stack Development",
-    issuer: "Coursera",
-    date: "2024",
-    logo: "https://cdn.simpleicons.org/coursera/2A73CC",
-    details: "Full-stack web development with MongoDB, Express, React, and Node.js.",
-  },
-  {
-    title: "Data Structures & Algorithms",
-    issuer: "GeeksforGeeks",
-    date: "2024",
-    logo: "https://cdn.simpleicons.org/geeksforgeeks/2F8D46",
-    details: "Core data structures, algorithm design, and problem-solving fundamentals.",
-  },
-  {
-    title: "Principles of Generative AI",
-    issuer: "Coursera",
-    date: "2025",
-    logo: "https://cdn.simpleicons.org/coursera/2A73CC",
-    details: "An introduction to generative AI concepts, capabilities, and applications.",
-  },
-  {
-    title: "Cloud Computing Fundamentals",
-    issuer: "Google Cloud",
-    date: "2025",
-    logo: "https://cdn.simpleicons.org/googlecloud/4285F4",
-    details: "Foundational cloud concepts, services, and infrastructure.",
-  },
-  {
-    title: "Networking",
-    issuer: "Cisco",
-    date: "2026",
-    logo: "https://cdn.simpleicons.org/cisco/1BA0D7",
-    details: "Networking fundamentals, protocols, connectivity, and troubleshooting.",
-  },
-  {
-    title: "Next Gen Technologies",
-    issuer: "Infosys Springboard",
-    date: "2025",
-    logo: "https://cdn.simpleicons.org/infosys/007CC3",
-    details: "An overview of emerging technologies and their practical applications.",
-  },
+export const CERTIFICATIONS = [
+  { title: "Full Stack Development", issuer: "Coursera", logo: "https://cdn.simpleicons.org/coursera/2A73CC" },
+  { title: "Cloud Computing", issuer: "Google", logo: "https://cdn.simpleicons.org/google/4285F4" },
+  { title: "Generative AI and Agentic AI", issuer: "Coursera", logo: "https://cdn.simpleicons.org/coursera/2A73CC" },
+  { title: "Networking", issuer: "Cisco", logo: "https://cdn.simpleicons.org/cisco/1BA0D7" },
 ];
-
-function ChevronIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
 
 function CertificateLogo({ issuer, src }: { issuer: string; src: string }) {
   return (
@@ -81,287 +35,49 @@ function CertificateLogo({ issuer, src }: { issuer: string; src: string }) {
 }
 
 export function CertificationsSection() {
-  const { ref, revealClass } = useReveal(0.08);
-  const [expandedCert, setExpandedCert] = useState<string | null>(null);
+  const { ref, revealClass } = useReveal<HTMLElement>();
 
   return (
     <>
       <style suppressHydrationWarning>{`
-        .edu-inner {
-          max-width: var(--content-width);
-          margin: 0 auto;
-          padding: 26px 22px 24px;
-        }
-        .edu-sec-titlerow {
-          padding-top: 0;
-          margin-bottom: 20px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-        }
+        .edu-inner { max-width: var(--content-width); margin: 0 auto; padding: 26px 22px 24px; }
+        .edu-sec-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
         .edu-sec-title {
-          font-size: 28px;
-          font-weight: 700;
-          letter-spacing: -0.03em;
-          line-height: 1;
-          font-family: ${SF};
+          display: flex; align-items: center; gap: 10px; margin: 0;
+          font-family: ${SF}; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
           color: var(--text-primary);
-          display: flex;
-          align-items: center;
-          gap: 10px;
         }
-        .edu-sec-divider { height: 1px; background: var(--border); margin-bottom: 24px; }
+        .edu-sec-divider { height: 1px; background: var(--border); margin-bottom: 18px; }
         .cert-count-badge {
-          font-family: ${MONO};
-          font-size: 10px;
-          color: var(--text-muted);
-          background: var(--tag-bg);
-          border: 1px solid var(--tag-border);
-          padding: 1px 6px;
-          border-radius: 4px;
-          margin-left: 8px;
-          vertical-align: middle;
+          font-family: ${MONO}; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 999px;
+          border: 1px solid var(--border); color: var(--text-muted);
         }
-        .cert-archive-note {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          padding: 6px 9px;
-          border: 1px solid var(--border);
-          border-radius: 999px;
-          color: var(--text-muted);
-          font: 9px ${MONO};
-          letter-spacing: 0.06em;
-          white-space: nowrap;
-        }
-        .cert-archive-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #0abab5;
-          box-shadow: 0 0 9px rgba(10,186,181,0.45);
-        }
-        .cert-list {
-          border: 1px solid var(--border);
-          border-radius: 12px;
-          background: var(--bg-base);
-        }
-        .cert-row {
-          position: relative;
-          isolation: isolate;
-          border-bottom: 1px solid var(--border);
-          background: var(--bg-base);
-          transition: background-color 220ms ease, border-color 220ms ease;
-        }
-        .cert-row:last-child { border-bottom: 0; }
-        .cert-row:nth-child(odd) { --cert-accent: 10,186,181; }
-        .cert-row:nth-child(even) { --cert-accent: 212,175,55; }
-        .cert-row::before {
-          content: "";
-          position: absolute;
-          inset: 0 auto 0 0;
-          width: 2px;
-          background: rgb(var(--cert-accent));
-          opacity: 0;
-          transition: opacity 200ms ease;
-          pointer-events: none;
-          z-index: 2;
-        }
-        .cert-row.is-expanded {
-          z-index: 2;
-          background: var(--bg-secondary);
-          border-color: rgba(var(--cert-accent), 0.32);
-        }
-        .cert-row.is-expanded::before { opacity: 1; }
-        @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
-          .cert-row:hover {
-            z-index: 2;
-            background: var(--bg-secondary);
-            border-color: rgba(var(--cert-accent), 0.32);
-          }
-          .cert-row:hover::before { opacity: 1; }
-        }
-        .cert-row-trigger {
-          position: relative;
-          z-index: 1;
-          width: 100%;
-          min-height: 76px;
-          padding: 0;
-          display: grid;
-          grid-template-columns: 64px minmax(0,1fr) 40px;
-          align-items: stretch;
-          text-align: left;
-          color: inherit;
-          background: transparent;
-          border: 0;
-          cursor: pointer;
-          font-family: inherit;
-          -webkit-tap-highlight-color: transparent;
-        }
-        .cert-row-trigger:focus-visible {
-          outline: 2px solid rgba(var(--cert-accent),0.8);
-          outline-offset: -3px;
-          border-radius: 10px;
-        }
-        .cert-logo-cell {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+
+        .cert-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .cert-row { display: flex; align-items: stretch; border-top: 1px solid var(--border); transition: background-color 0.2s ease; }
+        .cert-row:first-child { border-top: none; }
+        .cert-row:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+        .cert-tile { display: flex; align-items: center; justify-content: center; width: 72px; min-width: 72px; }
         .cert-logo {
-          position: relative;
-          width: 30px;
-          height: 30px;
-          display: grid;
-          place-items: center;
-          border: 1px solid rgba(var(--cert-accent),0.3);
-          border-radius: 10px;
-          background: linear-gradient(145deg, rgba(var(--cert-accent),0.14), var(--bg-secondary) 72%);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.12);
+          position: relative; width: 40px; height: 40px; border-radius: 10px; overflow: hidden;
+          display: grid; place-items: center; background: var(--bg-card); border: 1px solid var(--border);
         }
-        .cert-logo img {
-          width: 17px;
-          height: 17px;
-          object-fit: contain;
-          position: relative;
-          z-index: 1;
+        .cert-logo img { width: 22px; height: 22px; object-fit: contain; }
+        .cert-logo-fallback { display: none; place-items: center; font-family: ${MONO}; font-size: 11px; color: var(--text-muted); }
+        .cert-main {
+          flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+          padding: 16px 18px; border-left: 1px dashed var(--border);
         }
-        .cert-logo-fallback {
-          display: none;
-          position: absolute;
-          inset: 0;
-          place-items: center;
-          color: var(--text-secondary);
-          font: 700 10px ${MONO};
-          z-index: 1;
-        }
-        .cert-row-copy {
-          min-width: 0;
-          align-self: center;
-          padding: 11px 16px;
-        }
-        .cert-row-title {
-          display: block;
-          overflow: hidden;
-          color: var(--text-primary);
-          font-family: ${SF};
-          font-size: 16px;
-          font-weight: 650;
-          letter-spacing: -0.02em;
-          line-height: 1.3;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .cert-row-meta {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-top: 5px;
-          color: var(--text-secondary);
-          font-family: ${SF};
-          font-size: 13px;
-          line-height: 1.35;
-        }
-        .cert-row-meta span {
-          padding: 0;
-        }
-        .cert-row-meta .cert-kind {
-          color: var(--text-muted);
-        }
-        .cert-row-date { font-family: ${MONO}; }
-        .cert-row-arrow {
-          display: grid;
-          place-items: center;
-          align-self: center;
-          color: var(--text-muted);
-          transition: color 200ms ease, transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1);
-        }
-        .cert-row.is-expanded .cert-row-arrow {
-          color: rgb(var(--cert-accent));
-          transform: rotate(180deg);
-        }
-        @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
-          .cert-row:hover .cert-row-arrow {
-            color: rgb(var(--cert-accent));
-            transform: rotate(180deg);
-          }
-        }
-        .cert-details {
-          position: static;
-          display: grid;
-          grid-template-rows: 0fr;
-          opacity: 0;
-          visibility: hidden;
-          pointer-events: none;
-          transform: translate3d(0, -6px, 0) scale(0.99);
-          transition: grid-template-rows 260ms cubic-bezier(0.2,0.8,0.2,1), opacity 180ms ease,
-            transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
-        }
-        .cert-row.is-expanded .cert-details {
-          grid-template-rows: 1fr;
-          opacity: 1;
-          visibility: visible;
-          pointer-events: auto;
-          transform: translate3d(0, 0, 0) scale(1);
-          transition-delay: 0s;
-        }
-        @media (hover: hover) and (pointer: fine) and ${cond.tabletSplitUp} {
-          .cert-row:hover .cert-details {
-            grid-template-rows: 1fr;
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto;
-            transform: translate3d(0, 0, 0) scale(1);
-            transition-delay: 0s;
-          }
-        }
-        .cert-details-inner { position: relative; min-height: 0; overflow: hidden; }
-        .cert-details-content {
-          margin-left: 64px;
-          padding: 8px 18px 10px;
-          border: 1px solid rgba(var(--cert-accent),0.28);
-          border-radius: 0 0 9px 9px;
-          background: var(--bg-secondary);
-        }
-        .cert-details-copy {
-          margin: 0;
-          color: var(--text-secondary);
-          font-family: ${SF};
-          font-size: 13px;
-          line-height: 1.5;
-        }
-        .cert-details-label {
-          display: block;
-          margin-bottom: 4px;
-          color: rgb(var(--cert-accent));
-          font: 9px ${MONO};
-          letter-spacing: 0.08em;
-        }
-        ${mq.navCollapse} { .edu-inner { padding: 22px 16px 22px; } }
+        .cert-title { font-family: ${SF}; font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; color: var(--text-primary); }
+        .cert-issuer { font-family: ${SF}; font-size: 14px; color: var(--text-muted); }
+
         ${mq.mobile} {
           .edu-inner { padding: 18px 8px 18px; }
           .edu-sec-title { font-size: 22px; }
-          .cert-archive-note { padding: 5px 7px; font-size: 8px; }
-          .edu-sec-divider { margin-bottom: 18px; }
-          .cert-row-trigger { min-height: 68px; grid-template-columns: 52px minmax(0,1fr) 32px; }
-          .cert-logo { width: 26px; height: 26px; border-radius: 7px; }
-          .cert-logo img { width: 15px; height: 15px; }
-          .cert-row-copy { padding: 9px 10px; }
-          .cert-row-title { font-size: 14px; white-space: normal; }
-          .cert-row-meta { font-size: 11px; margin-top: 3px; gap: 6px; }
-        }
-        @media (hover: none), ${cond.tabletSplitDown} {
-          .cert-details-content {
-            margin-left: 52px;
-            padding: 7px 12px 9px;
-          }
-          .cert-details-copy { font-size: 11.5px; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .cert-row, .cert-row::before, .cert-row-arrow, .cert-details { transition: none !important; }
-          .cert-details { animation: none !important; }
+          .cert-tile { width: 56px; min-width: 56px; }
+          .cert-logo { width: 34px; height: 34px; }
+          .cert-main { padding: 12px 12px; }
+          .cert-title { font-size: 15px; }
         }
       `}</style>
 
@@ -373,56 +89,22 @@ export function CertificationsSection() {
               Certifications
               <span className="cert-count-badge">{CERTIFICATIONS.length}</span>
             </h2>
-            <span className="cert-archive-note">
-              <span className="cert-archive-dot" />
-              LEARNING ARCHIVE
-            </span>
           </div>
-
           <div className="edu-sec-divider" />
 
-          <div className="cert-list" aria-label="Certifications">
-            {CERTIFICATIONS.map((cert, index) => {
-              const isExpanded = expandedCert === cert.title;
-              const detailsId = `cert-details-${index}`;
-              return (
-                <article
-                  key={cert.title}
-                  className={`cert-row${isExpanded ? " is-expanded" : ""}`}
-                >
-                  <button
-                    type="button"
-                    className="cert-row-trigger"
-                    aria-expanded={isExpanded}
-                    aria-controls={detailsId}
-                    onClick={() => setExpandedCert(isExpanded ? null : cert.title)}
-                  >
-                    <span className="cert-logo-cell">
-                      <CertificateLogo issuer={cert.issuer} src={cert.logo} />
-                    </span>
-                    <span className="cert-row-copy">
-                      <span className="cert-row-title">{cert.title}</span>
-                      <span className="cert-row-meta">
-                        <span className="cert-kind">Certificate</span>
-                        <span>@ {cert.issuer}</span>
-                        <span className="cert-row-date">{cert.date}</span>
-                      </span>
-                    </span>
-                    <span className="cert-row-arrow"><ChevronIcon /></span>
-                  </button>
-
-                  <div className="cert-details" id={detailsId}>
-                    <div className="cert-details-inner">
-                      <div className="cert-details-content">
-                        <span className="cert-details-label">LEARNING SNAPSHOT</span>
-                        <p className="cert-details-copy">{cert.details}</p>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <ul className="cert-list" aria-label="Certifications">
+            {CERTIFICATIONS.map(cert => (
+              <li key={cert.title} className="cert-row">
+                <span className="cert-tile">
+                  <CertificateLogo issuer={cert.issuer} src={cert.logo} />
+                </span>
+                <span className="cert-main">
+                  <span className="cert-title">{cert.title}</span>
+                  <span className="cert-issuer">{cert.issuer}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     </>

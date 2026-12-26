@@ -229,9 +229,9 @@ export function DotDivider({ height = 38 }: { height?: number }) {
  * them, overlapping the bottom of the panel above and the top of the panel below.
  * `end` = the strip after the last panel (nothing to overlap).
  */
-export function DotJoin({ end = false }: { end?: boolean }) {
+export function DotJoin({ end = false, compact = false }: { end?: boolean; compact?: boolean }) {
   return (
-    <div aria-hidden="true" className={`dot-join${end ? " dot-join--end" : ""}`}>
+    <div aria-hidden="true" className={`dot-join${end ? " dot-join--end" : ""}${compact ? " dot-join--compact" : ""}`}>
       <div className="dot-join__in">
         <div className="dot-join__field">
           <DotField interactive />

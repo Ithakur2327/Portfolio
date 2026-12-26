@@ -1117,3 +1117,21 @@ html.intro-active .snowfall-overlay { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .snowfall-overlay { display: none; }
 }
+
+/* The hero panel and the sections panel are one connected slab. */
+.page-wrapper > section#home + .sections-shell {
+  margin-top: 0;
+}
+
+/* Long sections that are off screen skip their painting and layout work until they come near. */
+#stats, #projects, #experience, #education, #quotes {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* While a project is open, the snow stops being drawn so the morph stays smooth. */
+body.modal-open .snowfall-overlay { display: none !important; }
+
+/* The separators below the About section are about two dot rows shorter. */
+.sections-panel .dot-join--compact { --join-h: 38px; }
+@media (--mobile) { .sections-panel .dot-join--compact { --join-h: 32px; } }

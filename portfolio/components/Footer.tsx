@@ -190,72 +190,39 @@ function FluidGradientText({ text }: { text: string }) {
 // Footer — inside the 3D sections panel. Two columns (links | signature) divided
 // by one hairline that runs the full height of the content, a hairline above and
 // below, and nothing else. Layout inspired by ncdai/chanhdai.com (MIT).
+/* Put your Instagram profile link here. */
+const INSTAGRAM_URL = "https://www.instagram.com/";
+
 export function Footer() {
   const { ref, revealClass } = useReveal<HTMLElementTagNameMap["footer"]>();
-  const links = SOCIAL_LINKS.filter(link => link.href && link.key !== "mail");
+  const links = SOCIAL_LINKS
+    .filter(link => link.key !== "mail")
+    .map(link => (link.key === "instagram" ? { ...link, href: INSTAGRAM_URL } : link))
+    .filter(link => link.href);
 
   return (
     <>
       <style suppressHydrationWarning>{`
-        .footer-root {
-          position: relative;
-          z-index: 1;
-          width: 100%;
-          padding-top: clamp(28px, 4vw, 56px);
-        }
+        .footer-root { position: relative; z-index: 1; width: 100%; padding-top: clamp(28px, 4vw, 56px); }
         .ft-frame { padding: 0; }
         .ft-box { position: relative; }
-        .ft-top-line,
-        .ft-bottom-line {
-          width: 100%;
-          height: 0.5px;
-          background: var(--border);
-        }
+        .ft-top-line { width: 100%; height: 0.5px; background: var(--border); }
 
-        .ft-grid {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          align-items: stretch;
-        }
-        .ft-cell {
-          min-width: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          padding: clamp(14px, 2vw, 22px) clamp(18px, 3vw, 30px);
-        }
-        /* The one hairline between the two columns: the full height of the content. */
+        .ft-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+        .ft-cell { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: clamp(14px, 2vw, 22px) clamp(18px, 3vw, 30px); }
         .ft-cell + .ft-cell { border-left: 1px solid var(--border); }
 
         .ft-label {
-          margin: 0;
-          font-family: ${MONO};
-          font-size: 10.5px;
-          font-weight: 500;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-          color: var(--text-muted);
+          margin: 0; font-family: ${MONO}; font-size: 10.5px; font-weight: 500;
+          letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
         }
-        .ft-arrow {
-          flex-shrink: 0;
-          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
+        .ft-arrow { flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 
-        /* Links: one per row, with a little space between them. */
         .ft-social { display: flex; flex-direction: column; }
         .ft-social-link {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 9px 0;
-          border-bottom: 1px solid var(--line);
-          color: var(--text-primary);
-          font-family: ${MONO};
-          font-size: 13px;
-          font-weight: 500;
-          text-decoration: none;
-          transition: color 0.2s ease;
+          display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0;
+          border-bottom: 1px solid var(--line); color: var(--text-primary);
+          font-family: ${MONO}; font-size: 13px; font-weight: 500; text-decoration: none;
         }
         .ft-social-link:last-child { border-bottom: 0; }
         .ft-social-name { display: inline-flex; align-items: center; gap: 10px; }
@@ -264,130 +231,26 @@ export function Footer() {
         .ft-social-link:hover .ft-arrow { opacity: 1; transform: translateX(4px); }
         .ft-social-link:focus-visible, .ft-cta:focus-visible { outline: 2px solid #0abab5; outline-offset: 3px; }
 
-        /* Get in touch: a solid block button, white on black and black on white. */
         .ft-cta {
-          margin-top: auto;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          height: 34px;
-          padding: 0 12px;
-          border-radius: 8px;
-          background: var(--text-primary);
-          color: var(--bg-base);
-          font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
-          font-size: 12.5px;
-          font-weight: 700;
-          letter-spacing: 0.01em;
-          text-decoration: none;
-          box-shadow: inset 0 1px 0 var(--btn-hi), 0 2px 0 var(--btn-lip);
+          display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; align-self: flex-start; height: 36px; padding: 0 14px;
+          border-radius: 8px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border);
+          font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700;
+          text-decoration: none; box-shadow: inset 0 1px 0 var(--btn-hi), 0 2px 0 var(--btn-lip);
           transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
-        .ft-cta:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 var(--btn-hi), 0 4px 0 var(--btn-lip); }
+        .ft-cta:hover { transform: translateY(-1px); }
         .ft-cta:hover .ft-arrow { transform: translateX(4px); }
-        .ft-cta:active { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--btn-hi), 0 1px 0 var(--btn-lip); }
+        .ft-cta:active { transform: translateY(2px); }
 
-        /* Approved by: the signature sits at the bottom of its column, and a
-           hairline runs under it, exactly as wide as the signature. */
-        .ft-sign-block {
-          margin-top: auto;
-          display: inline-flex;
-          flex-direction: column;
-          gap: 6px;
-          width: min(100%, 210px);
-        }
-        .ft-signature {
-          display: block;
-          width: 100%;
-          height: auto;
-          color: var(--text-primary);
-          overflow: visible;
-        }
-        .ft-sign-rule {
-          display: block;
-          width: 100%;
-          height: 1px;
-          background: var(--border);
-        }
-
-        /* The panel has no bottom edge of its own: its sides run down into the rule below. */
-        .sections-panel .s3d__face {
-          border-bottom: 0 !important;
-          border-bottom-left-radius: 0 !important;
-          border-bottom-right-radius: 0 !important;
-          box-shadow: inset 0 1px 0 var(--s3d-hi) !important;
-        }
-        .sections-panel .s3d__wall { box-shadow: none !important; }
-        .ft-footer-rule { margin-top: 0 !important; }
-
-        /* Full-width rule that continues the panel's bottom edge. */
-        .ft-footer-rule {
-          position: relative;
-          left: 50%;
-          margin-left: -50vw;
-          width: 100vw;
-          height: 0.5px;
-          background: var(--border);
-        }
-
-        /* IThakur.Dev below the panel: half of it sits hidden under the panel's
-           edge, and it rises fully into view as the footer scrolls in. */
-        .ft-logotype {
-          position: relative;
-          width: calc(100% + 40px);
-          margin: 0 -20px;
-          padding-bottom: 0;
-          overflow: hidden;
-        }
-        .ft-logotype .fgt-outer {
-          position: relative;
-          left: auto;
-          width: 100%;
-          max-width: none;
-          margin: 0;
-          padding: 0;
-          box-sizing: border-box;
-          opacity: 1;
-        }
-        .ft-logotype .fgt-svg-wrap { height: clamp(64px, 7.5vw, 120px); }
-        .ft-logotype .fgt-svg { height: clamp(64px, 7.5vw, 120px); }
-
-        /* ── Big pixel text base (unchanged) ── */
-        .fgt-outer {
-          position: relative;
-          left: 50%;
-          margin-left: -50vw;
-          width: 100vw;
-          cursor: crosshair;
-          user-select: none;
-          -webkit-user-select: none;
-          touch-action: none;
-          -webkit-touch-callout: none;
-          font-size: 0;
-          line-height: 0;
-        }
-        .fgt-svg-wrap { position: relative; width: 100%; overflow: hidden; height: clamp(40px, 11.5vw, 158px); }
-        .fgt-svg {
-          display: block;
-          position: absolute;
-          left: 0;
-          bottom: 0;
-          width: 100%;
-          height: clamp(56px, 16vw, 220px);
-          vertical-align: bottom;
-        }
-        .fgt-text {
-          font-family: 'Press Start 2P', 'Courier New', monospace;
-          font-size: ${FONT_SIZE}px;
-          font-weight: 400;
-        }
+        .ft-partition { display: block; width: 100%; height: 1px; background: var(--border); }
+        .ft-sign-block { margin-top: auto; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 210px); }
+        .ft-signature { display: block; width: 100%; height: auto; color: var(--text-primary); overflow: visible; }
+        .ft-sign-rule { display: block; width: 100%; height: 1px; background: var(--border); }
 
         ${mq.mobile} {
-          .ft-logotype { width: 100%; margin: 0; }
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
-          .ft-social-link { justify-content: space-between; padding: 8px 0; }
           .ft-sign-block { width: min(100%, 150px); }
-          .ft-cta { height: 32px; padding: 0 10px; font-size: 12px; }
+          .ft-cta { height: 32px; padding: 0 12px; font-size: 11.5px; }
         }
       `}</style>
 
@@ -395,9 +258,8 @@ export function Footer() {
         <div className="ft-frame">
           <div className="ft-box">
             <div className="ft-top-line" aria-hidden="true" />
-
             <div className="ft-grid">
-              <div className="ft-cell">
+              <div className="ft-cell ft-cell-links">
                 <span className="ft-label">Connect</span>
                 <nav className="ft-social" aria-label="Social links">
                   {links.map(link => (
@@ -418,13 +280,15 @@ export function Footer() {
                     </a>
                   ))}
                 </nav>
+              </div>
+
+              <div className="ft-cell ft-cell-sign">
+                <span className="ft-label">Say hello</span>
                 <Link href="/contact" className="ft-cta">
                   <span>Get in touch</span>
                   <ArrowIcon />
                 </Link>
-              </div>
-
-              <div className="ft-cell ft-cell-sign">
+                <span className="ft-partition" aria-hidden="true" />
                 <span className="ft-label">Approved by</span>
                 <div className="ft-sign-block">
                   <NameSignature className="ft-signature" label="Indresh Thakur" />
@@ -432,7 +296,6 @@ export function Footer() {
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </footer>
@@ -453,17 +316,62 @@ function ArrowIcon() {
    it rises fully into view as the footer scrolls in, and sinks back when scrolling up. */
 export function FooterLogotype() {
   const ref = React.useRef<HTMLDivElement>(null);
+  // Rises from below as the band enters the screen, and is fully up exactly at the bottom of the page.
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["50%", "0%"]);
+  const y = useTransform(scrollYProgress, [0, 1], ["100%", "0%"]);
 
   return (
     <>
-      <div className="ft-footer-rule" aria-hidden="true" />
-      <div className="ft-logotype" ref={ref}>
-        <motion.div style={{ y }}>
-          <FluidGradientText text="IThakur.Dev" />
-        </motion.div>
+      <style suppressHydrationWarning>{`
+        /* The panel above ends at the band's top line: no bottom edge or wall line of its own. */
+        .sections-panel .s3d__face {
+          border-bottom: 0 !important;
+          border-bottom-left-radius: 0 !important;
+          border-bottom-right-radius: 0 !important;
+          box-shadow: inset 0 1px 0 var(--s3d-hi) !important;
+        }
+        .sections-panel .s3d__wall { box-shadow: none !important; background: none !important; }
+
+        /* A full-width 3D band on the same level as the panel above. */
+        .ft-band {
+          position: relative; left: 50%; margin-left: -50vw; width: 100vw; box-sizing: border-box;
+          background: var(--bg-base);
+          border-top: 1px solid var(--border);
+          box-shadow: none;
+          margin-top: 0 !important;
+          padding: clamp(18px, 2.6vw, 34px) 0 clamp(12px, 1.6vw, 22px);
+        }
+        .ft-band-inner { width: min(calc(100vw - 48px), 1500px); margin: 0 auto; overflow: hidden; }
+        .ft-end-rule { position: relative; left: 50%; margin-left: -50vw; width: 100vw; height: 1px; background: var(--border); }
+        .ft-band .fgt-outer { position: relative; left: auto; margin: 0; width: 100%; max-width: none; padding: 0; box-sizing: border-box; opacity: 1; }
+        .ft-band .fgt-svg-wrap { height: clamp(110px, 12vw, 190px); }
+        .ft-band .fgt-svg { height: clamp(110px, 12vw, 190px); }
+
+        .fgt-outer {
+          position: relative; left: 50%; margin-left: -50vw; width: 100vw; cursor: crosshair;
+          user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none;
+          font-size: 0; line-height: 0;
+        }
+        .fgt-svg-wrap { position: relative; width: 100%; overflow: hidden; height: clamp(40px, 11.5vw, 158px); }
+        .fgt-svg {
+          display: block; position: absolute; left: 0; bottom: 0; width: 100%;
+          height: clamp(56px, 16vw, 220px); vertical-align: bottom;
+        }
+        .fgt-text { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: ${FONT_SIZE}px; font-weight: 400; }
+
+        ${mq.mobile} {
+          .ft-band-inner { width: calc(100vw - 24px); }
+        }
+      `}</style>
+
+      <div className="ft-band" ref={ref}>
+        <div className="ft-band-inner">
+          <motion.div style={{ y }}>
+            <FluidGradientText text="IThakur.Dev" />
+          </motion.div>
+        </div>
       </div>
+      <div className="ft-end-rule" aria-hidden="true" />
     </>
   );
 }

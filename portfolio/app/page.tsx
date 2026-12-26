@@ -27,25 +27,25 @@ export default function Home() {
       <main style={{ paddingTop: "calc(var(--nav-h) + env(safe-area-inset-top, 0px))" }}>
         <SparklesBridge />
         <div className="page-wrapper">
+          {/* The hero is used exactly as it is; it takes no children. */}
           <HeroSection avatarVersion={avatarVersion} />
           <div className="sections-shell">
             <Panel3D className="sections-panel" tilt={false}>
               <div className="s3d-stack">
                 <AboutSection />
-                <DotJoin />
+                <DotJoin compact />
                 <ExperienceSection />
-                <DotJoin />
+                <DotJoin compact />
                 <StatsSection />
-                <DotJoin />
+                <DotJoin compact />
                 <SkillsSection />
-                <DotJoin />
+                <DotJoin compact />
                 <ProjectsSection />
-                <DotJoin />
+                <DotJoin compact />
                 <EducationSection />
-                <DotJoin />
                 <CertificationsSection />
+                <DotJoin compact />
                 <QuoteBoard />
-                <DotJoin />
                 <Footer />
               </div>
             </Panel3D>
