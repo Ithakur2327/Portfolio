@@ -61,7 +61,7 @@ export default function ProjectsPage() {
               </p>
             </div>
 
-            <ProjectsGrid projects={PROJECTS} wide scope="all" />
+            <ProjectsGrid projects={PROJECTS} wide />
           </div>
         </div>
       </main>

@@ -73,12 +73,9 @@ function FluidGradientText({ text }: { text: string }) {
   const gx1 = useTransform(mouseX, v => v - spread);
   const gx2 = useTransform(mouseX, v => v + spread);
 
-  // The glyphs sit low in their viewBox; this shifts the window so the ink is centred
-  // both ways, and nudges it left so it sits on the panel's centre line.
   const LOGO_VIEW_X = 15;
   const LOGO_VIEW_Y = 156;
-  const tl = VW; // the logotype spans the whole viewBox, edge to edge
-
+  const tl = VW;
 
   return (
     <div
@@ -187,10 +184,6 @@ function FluidGradientText({ text }: { text: string }) {
   );
 }
 
-// Footer — inside the 3D sections panel. Two columns (links | signature) divided
-// by one hairline that runs the full height of the content, a hairline above and
-// below, and nothing else. Layout inspired by ncdai/chanhdai.com (MIT).
-/* Put your Instagram profile link here. */
 const INSTAGRAM_URL = "https://www.instagram.com/";
 
 export function Footer() {
@@ -243,13 +236,13 @@ export function Footer() {
         .ft-cta:active { transform: translateY(2px); }
 
         .ft-partition { display: block; width: 100%; height: 1px; background: var(--border); }
-        .ft-sign-block { margin-top: auto; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 210px); }
+        .ft-sign-block { margin-top: auto; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 369px); }
         .ft-signature { display: block; width: 100%; height: auto; color: var(--text-primary); overflow: visible; }
         .ft-sign-rule { display: block; width: 100%; height: 1px; background: var(--border); }
 
         ${mq.mobile} {
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
-          .ft-sign-block { width: min(100%, 150px); }
+          .ft-sign-block { width: min(100%, 300px); }
           .ft-cta { height: 32px; padding: 0 12px; font-size: 11.5px; }
         }
       `}</style>
@@ -312,18 +305,14 @@ function ArrowIcon() {
   );
 }
 
-/* IThakur.Dev below the 3D panel. Scroll-linked: at rest the lower half is hidden;
-   it rises fully into view as the footer scrolls in, and sinks back when scrolling up. */
 export function FooterLogotype() {
   const ref = React.useRef<HTMLDivElement>(null);
-  // Rises from below as the band enters the screen, and is fully up exactly at the bottom of the page.
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.8"] });
   const y = useTransform(scrollYProgress, [0, 1], ["100%", "0%"]);
 
   return (
     <>
       <style suppressHydrationWarning>{`
-        /* The panel above ends at the band's top line: no bottom edge or wall line of its own. */
         .sections-panel .s3d__face {
           border-bottom: 0 !important;
           border-bottom-left-radius: 0 !important;
@@ -332,20 +321,20 @@ export function FooterLogotype() {
         }
         .sections-panel .s3d__wall { box-shadow: none !important; background: none !important; }
 
-        /* A full-width 3D band on the same level as the panel above. */
         .ft-band {
           position: relative; left: 50%; margin-left: -50vw; width: 100vw; box-sizing: border-box;
           background: var(--bg-base);
           border-top: 1px solid var(--border);
           box-shadow: none;
           margin-top: 0 !important;
-          padding: clamp(18px, 2.6vw, 34px) 0 clamp(12px, 1.6vw, 22px);
+          padding: clamp(18px, 2.6vw, 34px) 0 clamp(2px, 0.3vw, 6px);
         }
         .ft-band-inner { width: min(calc(100vw - 48px), 1500px); margin: 0 auto; overflow: hidden; }
-        .ft-end-rule { position: relative; left: 50%; margin-left: -50vw; width: 100vw; height: 1px; background: var(--border); }
+        .ft-band-wrap { margin: 0 !important; }
+        .ft-end-rule { position: relative; left: 50%; margin-left: -50vw; width: 100vw; height: 1px; margin-top: 0 !important; background: var(--border); }
         .ft-band .fgt-outer { position: relative; left: auto; margin: 0; width: 100%; max-width: none; padding: 0; box-sizing: border-box; opacity: 1; }
-        .ft-band .fgt-svg-wrap { height: clamp(110px, 12vw, 190px); }
-        .ft-band .fgt-svg { height: clamp(110px, 12vw, 190px); }
+        .ft-band .fgt-svg-wrap { height: clamp(72px, 13.5vw, 200px); }
+        .ft-band .fgt-svg { height: clamp(72px, 13.5vw, 200px); }
 
         .fgt-outer {
           position: relative; left: 50%; margin-left: -50vw; width: 100vw; cursor: crosshair;
@@ -364,12 +353,14 @@ export function FooterLogotype() {
         }
       `}</style>
 
-      <div className="ft-band" ref={ref}>
-        <div className="ft-band-inner">
-          <motion.div style={{ y }}>
-            <FluidGradientText text="IThakur.Dev" />
-          </motion.div>
-        </div>
+      <div ref={ref} className="ft-band-wrap">
+        <motion.div style={{ y }}>
+          <div className="ft-band">
+            <div className="ft-band-inner">
+              <FluidGradientText text="IThakur.Dev" />
+            </div>
+          </div>
+        </motion.div>
       </div>
       <div className="ft-end-rule" aria-hidden="true" />
     </>

@@ -1,25 +1,25 @@
 "use client";
-import { useState, useCallback } from "react";
-import { AnimatePresence, LayoutGroup } from "motion/react";
+
+import { useCallback, useState } from "react";
 import type { Project } from "@/lib/projects-data";
-import { ProjectCard, ProjectModal, ProjectStyles } from "./ProjectCard";
+import { ProjectCard, ProjectModal, ProjectStyles, type Origin } from "./ProjectCard";
 import { BP, mq } from "@/lib/breakpoints";
 
-export function ProjectsGrid({ projects, visible = true, mobileMax, wide, scope = "grid" }: {
+type Opened = { index: number; origin: Origin | null };
+
+export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   projects: Project[];
   visible?: boolean;
   mobileMax?: number;
   wide?: boolean;
-  scope?: string;
 }) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const openProject = useCallback((i: number) => setActiveIndex(i), []);
-  const closeProject = useCallback(() => setActiveIndex(null), []);
-  const active = activeIndex === null ? null : projects[activeIndex] ?? null;
-
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const openProject = useCallback((index: number, origin: Origin | null) => setOpened({ index, origin }), []);
+  const closeProject = useCallback(() => setOpened(null), []);
   const imageSizes = wide
     ? "(max-width: 599px) 94vw, (max-width: 1299px) min(48vw, 438px), min(32vw, 284px)"
     : "(max-width: 599px) 94vw, min(48vw, 438px)";
+  const active = opened ? projects[opened.index] : undefined;
 
   return (
     <>
@@ -30,22 +30,14 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide, scope 
         ${wide ? `${mq.wideGridUp} { .proj-grid2 { grid-template-columns: repeat(3, 1fr); gap: 18px; } }` : ""}
         ${mobileMax ? `${mq.mobile} { .proj-grid2 > *:nth-child(n + ${mobileMax + 1}) { display: none; } }` : ""}
       `}</style>
-
-      {/* One layout group for the whole grid and the open card: the list card and the
-          expanded card share a layout root, so the morph between them can run. */}
-      <LayoutGroup id={`project-${scope}`}>
-        <div className="proj-grid2">
-          {projects.map((proj, i) => (
-            <ProjectCard key={proj.name} proj={proj} index={i} visible={visible} onOpen={openProject} imageSizes={imageSizes} />
-          ))}
-        </div>
-
-        <AnimatePresence>
-          {active && activeIndex !== null && (
-            <ProjectModal key={`open-${active.name}`} proj={active} onClose={closeProject} />
-          )}
-        </AnimatePresence>
-      </LayoutGroup>
+      <div className="proj-grid2">
+        {projects.map((proj, index) => (
+          <ProjectCard key={proj.name} proj={proj} index={index} visible={visible} onOpen={openProject} imageSizes={imageSizes} />
+        ))}
+      </div>
+      {active && opened && (
+        <ProjectModal key={`open-${active.name}`} proj={active} origin={opened.origin} onClose={closeProject} />
+      )}
     </>
   );
 }

@@ -7,22 +7,12 @@ const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 
 const MONO = "'Geist Mono', monospace";
 
 export interface TimelineEntry {
-  /** Big label in the left column (e.g. a date range). */
   label: string;
-  /** Small line under the label. */
   sublabel?: string;
-  /** Pulses the marker — for ongoing items. */
   current?: boolean;
   content: React.ReactNode;
 }
 
-/**
- * Scroll-driven timeline.
- *  • The rail fills (neon blue, no glow) as you scroll through the list.
- *  • Each marker lights up when its entry reaches the reading line.
- * Everything is driven by transform / opacity motion values — nothing here
- * triggers layout while scrolling.
- */
 function Marker({ target, current }: { target: React.RefObject<HTMLElement | null>; current?: boolean }) {
   const scrollYProgress = useScrollProgress(target as React.RefObject<HTMLElement | null>, ["start 0.78", "start 0.55"]);
   const on = useTransform(scrollYProgress, [0, 1], [0, 1]);
@@ -74,7 +64,6 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
 
         .tl-rail-cell { position: relative; display: flex; justify-content: center; padding-top: 9px; }
 
-        /* Neon rail, no glow: a dim track with a bright blue fill that grows as you scroll. */
         .tl-track, .tl-fill {
           position: absolute; top: 0; bottom: 0;
           left: calc(var(--tl-date) + 6px + var(--tl-rail) / 2 - 1px);
@@ -98,49 +87,41 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
 
         .tl-body { min-width: 0; }
 
-        /* Glass card: a blue-tinted pane with a bright rim, a sheen across the top-left,
-           and a blue glow in the bottom-right corner. No backdrop-filter and no hover transforms. */
         .xp-card {
           position: relative; isolation: isolate; overflow: hidden;
           padding: 18px 20px; border-radius: 18px;
-          /* The palette of the profile README's card: a near-black base with a deep blue glow in the bottom-right corner. */
           background:
-            radial-gradient(42% 42% at 100% 100%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0) 100%),
-            radial-gradient(42% 42% at 100% 100%, rgba(43, 85, 181, 0.55) 0%, rgba(22, 48, 110, 0.28) 50%, rgba(5, 7, 12, 0) 100%),
-            rgba(6, 8, 13, 0.88);
+            radial-gradient(60% 70% at 100% 100%, rgba(43, 85, 181, 0.52) 0%, rgba(43, 85, 181, 0.46) 15%, rgba(43, 85, 181, 0.26) 34%, rgba(43, 85, 181, 0.15) 56%, rgba(43, 85, 181, 0.05) 84%, rgba(43, 85, 181, 0) 100%),
+            #05070c;
           border: 1px solid rgba(91, 124, 255, 0.22);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
           transition: border-color 0.25s ease;
         }
         .xp-card::before {
           content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-          background: linear-gradient(118deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 38%);
+          background: linear-gradient(118deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 38%);
         }
         .xp-card::after { content: none; }
         .xp-card > * { position: relative; }
         .xp-card:hover { border-color: rgba(91, 124, 255, 0.45); }
 
-        /* White theme: frosted white glass, a thin dark rim, and no glow. */
         html.light .xp-card {
           background:
-            linear-gradient(160deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.8) 55%, rgba(236, 250, 249, 0.85) 100%),
-            #ffffff;
-          border: 1px solid rgba(10, 186, 181, 0.24);
-          box-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 18px 36px -26px rgba(12, 74, 80, 0.32);
+            radial-gradient(70% 80% at 100% 100%, rgba(37, 99, 235, 0.42) 0%, rgba(14, 165, 233, 0.22) 45%, rgba(14, 165, 233, 0) 100%),
+            linear-gradient(160deg, rgba(219, 234, 254, 0.78) 0%, rgba(191, 219, 254, 0.62) 100%);
+          backdrop-filter: blur(18px) saturate(180%);
+          -webkit-backdrop-filter: blur(18px) saturate(180%);
+          border: 1px solid rgba(255, 255, 255, 0.75);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(37, 99, 235, 0.18), 0 22px 40px -26px rgba(37, 99, 235, 0.55);
         }
         html.light .xp-card::before {
-          background: linear-gradient(118deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 42%);
+          background: linear-gradient(118deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 40%);
         }
-        html.light .xp-card::after {
-          background: radial-gradient(70% 60% at 100% 100%, rgba(10, 186, 181, 0.22) 0%, rgba(129, 216, 208, 0.08) 46%, rgba(129, 216, 208, 0) 74%);
-        }
-        html.light .xp-card:hover { border-color: rgba(10, 186, 181, 0.45); }
+        html.light .xp-card:hover { border-color: rgba(37, 99, 235, 0.5); }
 
         .xp-period-inline { display: none; }
         .xp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
         .xp-role { font-family: ${SF}; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; color: var(--text-primary); }
 
-        /* Freelance / Internship: square-cornered glass buttons, no glow. */
         .xp-badge {
           position: relative; display: inline-flex; align-items: center; overflow: hidden;
           font-family: ${MONO}; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1;

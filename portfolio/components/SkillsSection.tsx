@@ -1,20 +1,18 @@
 "use client";
+import { SectionHeader } from "./SectionHeader";
 
 import { useRef, memo, forwardRef, useEffect, useState } from "react";
 import type Matter from "matter-js";
 import { useReveal } from "./useReveal";
-import { SectionTitleIcon } from "./SectionIcon";
+
 import { BP, cond, mq } from "@/lib/breakpoints";
 import { whenIdle } from "@/lib/idle";
 
-// Fonts
 const MONO = "'Geist Mono', 'SF Mono', monospace";
 const SF   = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif";
 
-/* Physics always advances in fixed 1/120 s steps; rendering just follows. */
 const PHYSICS_STEP_MS = 1000 / 120;
 
-// Tech
 type TechDef = { color: string; logo: string; textIcon?: string; bright?: boolean; invert?: boolean; keepInLight?: boolean };
 
 const TECH: Record<string, TechDef> = {
@@ -54,7 +52,6 @@ const TECH: Record<string, TechDef> = {
   "VS Code":      { color: "#007ACC", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg" },
 };
 
-// Skills
 const LANG_FULLSTACK_TECH = [
   "Python", "Java", "C++", "TypeScript", "JavaScript",
   "React.js", "Next.js", "Tailwind CSS", "HTML5", "CSS3", "Framer Motion", "shadcn/ui",
@@ -66,7 +63,6 @@ const GENAI_DEVOPS_TOOLS_TECH = [
   "MongoDB", "MySQL", "PostgreSQL", "Git", "GitHub", "Postman", "VS Code",
 ];
 
-// Hook
 function useBoxInView() {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
@@ -83,7 +79,6 @@ function useBoxInView() {
   return { ref, inView };
 }
 
-// Icon
 const FallingIcon = memo(forwardRef<HTMLDivElement, { name: string }>(function FallingIcon({ name }, ref) {
   const tech = TECH[name] ?? { color: "#8a8a8a", logo: "" };
 
@@ -97,7 +92,6 @@ const FallingIcon = memo(forwardRef<HTMLDivElement, { name: string }>(function F
       }}
     >
       {tech.logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={tech.logo}
           alt={name}
@@ -116,7 +110,6 @@ const FallingIcon = memo(forwardRef<HTMLDivElement, { name: string }>(function F
 }));
 FallingIcon.displayName = "FallingIcon";
 
-// Physics
 function FallingIconsBox({ title, items, index = 0 }: { title: string; items: string[]; index?: number }) {
   const { ref: boxRef, inView } = useBoxInView();
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -125,14 +118,9 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
   useEffect(() => { if (inView) setHasAppeared(true); }, [inView]);
 
   const inViewRef = useRef(inView);
-  // The physics loop parks itself whenever nothing is moving / on screen and is
-  // woken through this ref — no idle requestAnimationFrame churn while scrolling past.
   const wakeRef = useRef<() => void>(() => {});
   useEffect(() => { inViewRef.current = inView; if (inView) wakeRef.current(); }, [inView]);
 
-  // While the theme's view-transition screenshot/cross-fade is running, the
-  // browser is already doing heavy work — pause the physics loop for that
-  // brief window instead of fighting it for the main thread.
   const themePausedRef = useRef(false);
   useEffect(() => {
     const onStart = () => { themePausedRef.current = true; };
@@ -157,11 +145,6 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
 
     const start = async () => {
       if (cancelled) return;
-      // Fetch the physics engine only now — right before it's actually
-      // needed — instead of bundling it into every page load. This section
-      // is below the fold and often never scrolled to, so eagerly shipping
-      // a whole physics library up front was pure wasted weight on initial
-      // load for every visitor.
       const { default: MatterLib } = await import("matter-js");
       if (cancelled) return;
       const { Engine, World, Bodies, Body, Mouse, MouseConstraint, Events, Sleeping } = MatterLib;
@@ -487,7 +470,6 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
   );
 }
 
-// Export
 export function SkillsSection() {
   const { ref, revealClass } = useReveal();
 
@@ -532,7 +514,7 @@ export function SkillsSection() {
         .falling-icons-box {
           position: relative;
           overflow: hidden;
-          border-width: 0.75px;
+          border-width: 1px;
           border-style: solid;
           border-color: rgba(15, 23, 42, 0.22);
           border-radius: 14px;
@@ -550,10 +532,10 @@ export function SkillsSection() {
           background: #000000;
         }
         .dark .falling-icons-panel:first-child .falling-icons-box {
-          border-color: rgba(255, 255, 255, 0.24);
+          border-color: rgba(255, 255, 255, 0.22);
         }
         .dark .falling-icons-panel:nth-child(2) .falling-icons-box {
-          border-color: rgba(255, 255, 255, 0.24);
+          border-color: rgba(255, 255, 255, 0.22);
         }
         html.light .falling-icons-panel:first-child .falling-icons-box {
           border-color: rgba(10, 186, 181, 0.65);
@@ -684,19 +666,8 @@ export function SkillsSection() {
       `}</style>
 
       <section ref={ref} id="skills" className={revealClass}>
+          <SectionHeader id="skills" title="Skills" inset={20} insetMobile={8} />
           <div className="skills-inner" style={{ maxWidth: "var(--content-width)", margin:"0 auto", padding:"26px 20px 24px" }}>
-            <div style={{ paddingTop:0, marginBottom:4, display:"flex", alignItems:"center", gap:10 }}>
-              <span style={{
-                fontSize:28, fontWeight:700,
-                letterSpacing:"-0.03em", lineHeight:1,
-                fontFamily:SF, color:"var(--text-primary)",
-                display:"inline-flex", alignItems:"center", gap:10,
-              }}>
-                <SectionTitleIcon type="layers" />
-                Skills
-              </span>
-            </div>
-            <div style={{ height:1, background:"var(--border)", margin:"18px 0 18px" }} />
 
             <div className="falling-icons-row">
               <FallingIconsBox title="Languages & Full Stack" items={LANG_FULLSTACK_TECH} index={0} />

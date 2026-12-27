@@ -1,15 +1,16 @@
 "use client";
+import { SectionHeader } from "./SectionHeader";
 import { useRef } from "react";
 import { motion, useInView, useSpring, useTransform } from "motion/react";
 import { useScrollProgress } from "@/lib/useScrollProgress";
 import { useReveal } from "./useReveal";
-import { SectionIcon, SectionTitleIcon } from "./SectionIcon";
+import { SectionIcon } from "./SectionIcon";
 import { mq } from "@/lib/breakpoints";
 
 const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif";
 const MONO = "'Geist Mono', monospace";
 
-const EDUCATION: { school: string; short: string; degree: string; period: string }[] = [
+export const EDUCATION: { school: string; short: string; degree: string; period: string }[] = [
   {
     school: "Noida Institute of Engineering and Technology",
     short: "Greater Noida",
@@ -30,7 +31,7 @@ const EDUCATION: { school: string; short: string; degree: string; period: string
   },
 ];
 
-const LANGUAGES = [
+export const LANGUAGES = [
   { name: "HINDI" },
   { name: "ENGLISH" },
 ];
@@ -140,8 +141,7 @@ function LangNoteCard({ visible }: { visible: boolean }) {
   );
 }
 
-// Education section
-export function EducationSection() {
+export function EducationSection({ rightCard, languagesBelow = false }: { rightCard?: React.ReactNode; languagesBelow?: boolean } = {}) {
   const { ref, revealClass, visible } = useReveal(0.08, true);
 
   return (
@@ -174,7 +174,6 @@ export function EducationSection() {
           margin-bottom: 30px;
         }
 
-        /* ── two-card row: Education + Languages ─────────────────── */
         .edu-lang-row {
           display: grid;
           grid-template-columns: 1.15fr 1fr;
@@ -185,7 +184,6 @@ export function EducationSection() {
         .sticky-wrap { padding-bottom: 64px; }
         .lang-sticky-wrap { padding-bottom: 40px; }
 
-        /* ── sticky note card shell ───────────────────────────────── */
         .note-card {
           position: sticky;
           top: 78px;
@@ -236,7 +234,6 @@ export function EducationSection() {
           box-shadow: 2px 2px 5px rgba(0,0,0,0.12);
         }
 
-        /* ── education entries / timeline ─────────────────────────── */
         .edu-card {
           position: relative;
           display: flex;
@@ -306,7 +303,6 @@ export function EducationSection() {
           padding-top: 2px;
         }
 
-        /* ── languages note card ───────────────────────────────────── */
         .lang-note-head {
           display: flex;
           align-items: center;
@@ -372,20 +368,20 @@ export function EducationSection() {
         ref={ref}
         className={revealClass}
       >
+            <SectionHeader id="education" title="Education" inset={22} insetMobile={8} />
           <div className="edu-inner">
-            <div className="edu-sec-titlerow">
-              <h2 className="edu-sec-title">
-                <SectionTitleIcon type="institution" />
-                Education
-              </h2>
-            </div>
-
-            <div className="edu-sec-divider" />
 
             <div className="edu-lang-row">
               <EduNoteCard visible={visible} />
-              <LangNoteCard visible={visible} />
+              {rightCard ?? <LangNoteCard visible={visible} />}
             </div>
+            {languagesBelow && (
+              <div className="edu-langs-below">
+                {LANGUAGES.map((lang, i) => (
+                  <LangPill key={lang.name} name={lang.name} delay={visible ? 0.2 + i * 0.08 : 0} />
+                ))}
+              </div>
+            )}
           </div>
       </section>
     </>

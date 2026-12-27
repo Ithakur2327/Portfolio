@@ -58,7 +58,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     accent: "#34d399",
     img: "/flowforge-preview.png",
-    description: "Multi-agent workflow platform that runs business processes with human approvals and resumable checkpoints.",
+    description: "Multi-agent workflow platform that automates business operations, with human approvals and resumable checkpoints.",
     features: [
       "Specialized LangGraph agents coordinate structured, multi-step business workflows",
       "Human approval gates pause sensitive actions until a person signs off",
@@ -75,7 +75,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     accent: "#06b6d4",
     img: "/ivision-preview.png",
-    description: "A personal AI assistant that answers from your own documents, grounded in retrieved sources instead of guesswork.",
+    description: "A personal AI assistant that answers from your own documents, with every answer grounded in the sources it retrieved.",
     features: [
       "Retrieval-augmented generation grounds every answer in your own ingested documents",
       "FastAPI backend with a LangChain pipeline for retrieval and generation",
@@ -91,7 +91,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     accent: "#38bdf8",
     img: "/querypilot-preview.png",
-    description: "Turns plain-English questions into validated SQL, runs it safely, and explains the results in simple words.",
+    description: "Turns plain-English questions into validated SQL, runs it safely, and explains the results in clear, simple language.",
     features: [
       "Converts natural-language questions into SQL with a generate, run and correct loop",
       "SQLGlot validates every query before it touches the database",
@@ -108,7 +108,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#6366f1",
     img: "/portfolio-preview.png",
-    description: "A responsive developer portfolio with an animated background, scroll reveals and a working contact form.",
+    description: "A fast, responsive developer portfolio with an animated interface, scroll-driven reveals and a working contact form.",
     features: [
       "Animated dot-grid background with scroll-triggered reveal transitions",
       "Light and dark themes that follow the visitor's system preference",
@@ -124,7 +124,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#10b981",
     img: "/healthnex-preview.png",
-    description: "Turns lifestyle and family history into a personalised risk score, with an AI assistant that suggests prevention plans.",
+    description: "Turns lifestyle and family history into a personalised risk score, paired with an AI assistant that suggests prevention plans.",
     features: [
       "Lifestyle and family-history intake feeding a personalized risk score",
       "NexAI assistant generates prevention plans powered by LLM APIs",
@@ -140,7 +140,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#f59e0b",
     img: "/finledger-preview.png",
-    description: "A personal finance tool that categorizes transactions with AI, flags unusual spending and shows clear budget trends.",
+    description: "A personal finance assistant that categorises transactions with AI, flags unusual spending and shows clear budget trends.",
     features: [
       "Automatic transaction categorization via the OpenAI API",
       "Anomaly detection surfaces unusual spending patterns",
@@ -156,7 +156,7 @@ export const PROJECTS: Project[] = [
     year: "2025",
     accent: "#8b5cf6",
     img: "/snipix-preview.png",
-    description: "A multimodal RAG pipeline that searches PDFs, images, text and audio and returns grounded, cited answers.",
+    description: "A multimodal retrieval pipeline that searches PDFs, images, text and audio, returning grounded answers with citations.",
     features: [
       "Multimodal ingestion — PDFs, images, text and audio in one pipeline",
       "Chunked embeddings stored in a vector database for semantic search",
@@ -188,7 +188,7 @@ export const PROJECTS: Project[] = [
     year: "2024",
     accent: "#ec4899",
     img: "/ecommerce-preview.png",
-    description: "A fashion e-commerce platform with smart search, filters, a Redux cart and wishlist, and a multi-step checkout.",
+    description: "A modern fashion e-commerce platform with smart search, filters, a Redux cart and wishlist, and a streamlined checkout.",
     features: [
       "Advanced filtering by brand, price, size and category",
       "Search with autocomplete suggestions",

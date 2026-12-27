@@ -1,16 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { mq } from "@/lib/breakpoints";
 
-/* Section title, after the Panel title in ncdai/chanhdai.com (MIT License, Copyright (c) 2026 Chánh Đại):
-   Geist at 30px, medium weight and tight tracking; the count as a small superscript; a copy-link button
-   that shows on hover; and one rule under the title. No icon. */
-export function SectionHeader({ id, title, count, action, flush = false }: {
+export function SectionHeader({
+  id,
+  title,
+  count,
+  adornment,
+  inset = 16,
+  insetMobile = 12,
+}: {
   id: string;
   title: string;
   count?: number;
-  action?: ReactNode;
-  flush?: boolean;
+  adornment?: ReactNode;
+  inset?: number;
+  insetMobile?: number;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -20,7 +26,7 @@ export function SectionHeader({ id, title, count, action, flush = false }: {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      /* The browser refused the clipboard; there is nothing to show. */
+      setCopied(false);
     }
   };
 
@@ -28,10 +34,11 @@ export function SectionHeader({ id, title, count, action, flush = false }: {
     <>
       <style suppressHydrationWarning>{`
         .sh-header {
-          display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
-          margin: 0 0 20px; padding: 0; border-bottom: 1px solid var(--border);
+          box-sizing: border-box; width: 100%; margin: 26px 0 0;
+          padding: 0 calc(max(0px, calc((100% - var(--content-width)) / 2)) + var(--sh-inset));
+          border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
         }
-        .sh-header.sh-flush { margin-bottom: 0; }
+        .sh-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
         .sh-title {
           margin: 0; min-width: 0;
           font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
@@ -50,32 +57,30 @@ export function SectionHeader({ id, title, count, action, flush = false }: {
         }
         .sh-title:hover .sh-copy, .sh-copy:focus-visible, .sh-copy[data-copied] { opacity: 1; }
         @media (hover: none) { .sh-copy { opacity: 1; } }
+        ${mq.mobile} {
+          .sh-header { margin-top: 18px; padding-inline: calc(max(0px, calc((100% - var(--content-width)) / 2)) + var(--sh-inset-m)); }
+        }
       `}</style>
-      <header className={`sh-header${flush ? " sh-flush" : ""}`}>
-        <h2 className="sh-title">
-          <a href={`#${id}`} className="sh-link">{title}</a>
-          {count !== undefined && <sup className="sh-sup">({count})</sup>}
-          <button
-            type="button"
-            className="sh-copy"
-            aria-label="Copy link to section"
-            title="Copy link"
-            data-copied={copied ? "" : undefined}
-            onClick={copyLink}
-          >
-            {copied ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            )}
-          </button>
-        </h2>
-        {action}
+      <header className="sh-header" style={{ "--sh-inset": `${inset}px`, "--sh-inset-m": `${insetMobile}px` } as CSSProperties}>
+        <div className="sh-row">
+          <h2 className="sh-title">
+            <a href={`#${id}`} className="sh-link">{title}</a>
+            {count !== undefined && <sup className="sh-sup">({count})</sup>}
+            <button type="button" className="sh-copy" aria-label="Copy link to section" title="Copy link" data-copied={copied ? "" : undefined} onClick={copyLink}>
+              {copied ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              )}
+            </button>
+          </h2>
+          {adornment}
+        </div>
       </header>
     </>
   );

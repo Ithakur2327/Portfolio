@@ -2,18 +2,23 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "./ThemeProvider";
 
-/**
- * Dot grid.
- *
- *  • The static grid is a CSS radial-gradient pattern (rasterised once by the
- *    browser, zero JS, zero per-frame cost).
- *  • The interactive "glow near the cursor" is a transparent canvas that only
- *    draws while the cursor is actually near that field.
- *  • ONE shared pointer listener serves every field on the page (there used to
- *    be one window listener + one forced layout read per field per mouse move).
- */
-
 const SPACING = 4.5;
+
+function dotAxis(length: number, fit: boolean) {
+  if (!fit) return { count: Infinity, step: SPACING, offset: length / 2 };
+  const count = Math.max(1, Math.floor(length / SPACING));
+  if (count === 1) return { count, step: SPACING, offset: length / 2 };
+  return { count, step: (length - SPACING) / (count - 1), offset: SPACING / 2 };
+}
+
+function dotRange(axis: { count: number; step: number; offset: number }, start: number, size: number) {
+  const low = axis.count === Infinity ? -Infinity : 0;
+  const high = axis.count === Infinity ? Infinity : axis.count - 1;
+  return [
+    Math.max(low, Math.ceil((start - axis.offset) / axis.step)),
+    Math.min(high, Math.floor((start + size - axis.offset) / axis.step)),
+  ] as const;
+}
 const RADIUS = 110;
 const RADIUS2 = RADIUS * RADIUS;
 const DOT_R = 1;
@@ -24,7 +29,6 @@ const smoothstep = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
-/* ── shared pointer hub ─────────────────────────────────────────────── */
 type Field = {
   el: HTMLElement;
   visible: boolean;
@@ -60,16 +64,14 @@ function hubBind() {
     { passive: true },
   );
   const off = () => {
-    if (!pointer.active) return; // nothing to clear — don't wake anything on every scroll event
+    if (!pointer.active) return;
     pointer.active = false;
     hubSchedule();
   };
   document.documentElement.addEventListener("mouseleave", off);
-  // Scrolling moves fields under a stationary cursor; just drop the glow.
   window.addEventListener("scroll", off, { passive: true });
 }
 
-/* ── one field ──────────────────────────────────────────────────────── */
 export function DotField({ interactive = true }: { interactive?: boolean }) {
   const { theme } = useTheme();
   const activeColor = theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.24)";
@@ -97,8 +99,6 @@ export function DotField({ interactive = true }: { interactive?: boolean }) {
     let sized = false;
     let drawn = false;
 
-    // The glow only ever covers a RADIUS-sized window, so the canvas is that
-    // window (not the whole 100vw field) and is moved with the cursor.
     const SIZE = RADIUS * 2;
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -136,9 +136,6 @@ export function DotField({ interactive = true }: { interactive?: boolean }) {
         }
         if (!sized || Math.abs(rect.width - w) > 1 || Math.abs(rect.height - h) > 1) resize();
 
-        // Dots sit at  centre + k·SPACING  — exactly like the CSS pattern below.
-        const cxm = rect.width / 2;
-        const cym = rect.height / 2;
         const x0 = mx - RADIUS;
         const y0 = my - RADIUS;
         canvas.style.transform = `translate3d(${x0}px, ${y0}px, 0)`;
@@ -147,15 +144,16 @@ export function DotField({ interactive = true }: { interactive?: boolean }) {
         ctx.clearRect(0, 0, SIZE, SIZE);
         ctx.fillStyle = activeRef.current;
 
-        const kx0 = Math.ceil((x0 - cxm) / SPACING);
-        const kx1 = Math.floor((x0 + SIZE - cxm) / SPACING);
-        const ky0 = Math.ceil((y0 - cym) / SPACING);
-        const ky1 = Math.floor((y0 + SIZE - cym) / SPACING);
+        const fit = root.closest(".dot-join") !== null;
+        const axisX = dotAxis(rect.width, fit);
+        const axisY = dotAxis(rect.height, fit);
+        const [kx0, kx1] = dotRange(axisX, x0, SIZE);
+        const [ky0, ky1] = dotRange(axisY, y0, SIZE);
         for (let kx = kx0; kx <= kx1; kx++) {
-          const x = cxm + kx * SPACING;
+          const x = axisX.offset + kx * axisX.step;
           if (x < 0 || x > rect.width) continue;
           for (let ky = ky0; ky <= ky1; ky++) {
-            const y = cym + ky * SPACING;
+            const y = axisY.offset + ky * axisY.step;
             if (y < 0 || y > rect.height) continue;
             const dx = x - mx;
             const dy = y - my;
@@ -223,12 +221,6 @@ export function DotDivider({ height = 38 }: { height?: number }) {
   );
 }
 
-/**
- * The dotted joint between two connected 3D panels. It is exactly as wide as the
- * panels' faces (same content-width + gutter maths as `.s3d`) and sits ON TOP of
- * them, overlapping the bottom of the panel above and the top of the panel below.
- * `end` = the strip after the last panel (nothing to overlap).
- */
 export function DotJoin({ end = false, compact = false }: { end?: boolean; compact?: boolean }) {
   return (
     <div aria-hidden="true" className={`dot-join${end ? " dot-join--end" : ""}${compact ? " dot-join--compact" : ""}`}>

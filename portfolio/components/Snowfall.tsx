@@ -2,18 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-/*
- * Snowfall tuned for a natural look:
- *  - far flakes: small, soft dots that fall at varied speeds;
- *  - near flakes: large, very soft out-of-focus blobs (no crisp shapes), a few,
- *    falling faster in front of the others;
- *  - wind: gusts that change every few seconds, which push every flake sideways
- *    (near flakes feel the wind more, which gives depth);
- *  - settling: snow builds up on meaningful surfaces (never on the navbar) only to a
- *    limit. Snow knocked off by scrolling or by the cursor falls down and lands again
- *    on whatever is below, so it piles up in a new place instead of disappearing.
- */
-
 type Flake = {
   x: number;
   y: number;
@@ -26,7 +14,6 @@ type Flake = {
   windFactor: number;
   phase: number;
   opacity: number;
-  /** Loose snow knocked off a surface: it falls until it lands or leaves the screen. */
   shed: boolean;
 };
 
@@ -36,7 +23,6 @@ type SnowSurface = {
   y: number;
   width: number;
   depth: Float32Array;
-  /* Until when each bin refuses new snow: a brushed-off spot stays clear for a while. */
   cool: Float64Array;
   snowBins: number;
   isAvatar: boolean;
@@ -59,14 +45,10 @@ const AVALANCHE_MS = 1700;
 const MAX_SHED_FLAKES = 120;
 const MAX_SURFACES = 160;
 
-/* Snow never settles on the navbar, or on anything hidden under it. */
 const NAVBAR_CLEARANCE = 84;
 const NAV_SELECTOR = "nav, header, .nav-root, [data-navbar]";
-/* Things snow can settle on: images, buttons, links, headings, cards, tags and the avatar. */
-/* Snow settles on meaningful surfaces only: headings, cards and the avatar. Not links, tags or icons. */
 const SURFACE_SELECTOR = "h2, .xp-card, .pc-card, .note-card, .cert-note-card, .ft-cta, #hero-avatar-anchor";
 
-/* Small soft dot. */
 function createDotSprite(): HTMLCanvasElement | null {
   const size = 32;
   const sprite = document.createElement("canvas");
@@ -84,7 +66,6 @@ function createDotSprite(): HTMLCanvasElement | null {
   return sprite;
 }
 
-/* Very soft out-of-focus blob for near flakes. */
 function createBokehSprite(): HTMLCanvasElement | null {
   const size = 96;
   const sprite = document.createElement("canvas");
@@ -132,22 +113,8 @@ function createFlake(width: number, height: number, startAbove = false): Flake {
   };
 }
 
-/* Snow knocked off a surface: a small, falling flake that does not respawn. */
-function createShedFlake(x: number, y: number, drift: number, fallSpeed: number, radius: number, opacity: number): Flake {
-  return {
-    x,
-    y,
-    near: false,
-    radius,
-    size: 0,
-    speed: fallSpeed,
-    drift,
-    sway: 0,
-    windFactor: 0.6,
-    phase: Math.random() * Math.PI * 2,
-    opacity,
-    shed: true,
-  };
+function createShedFlake(width: number, height: number, x: number, y: number): Flake {
+  return { ...createFlake(width, height), x, y, shed: true };
 }
 
 export function Snowfall() {
@@ -189,11 +156,10 @@ export function Snowfall() {
     let flakes: Flake[] = [];
     let surfaces: SnowSurface[] = [];
     let surfaceBuckets: SnowSurface[][] = [];
-    const shedFlakes: Flake[] = [];
+    let shedCount = 0;
     const surfaceDepths = new WeakMap<Element, Float32Array>();
     const surfaceCooling = new WeakMap<Element, Float64Array>();
 
-    // Scroll events only record what moved. The surfaces are updated once per frame.
     let scrollDirty = false;
     let scrollBurst = false;
     let scrollElementsMoved = false;
@@ -292,33 +258,26 @@ export function Snowfall() {
       lastSurfaceRefresh = time;
     };
 
-    /* Knocked-off snow goes into the falling list, so it keeps falling. */
     const pushShed = (flake: Flake) => {
-      if (shedFlakes.length >= MAX_SHED_FLAKES) return;
-      shedFlakes.push(flake);
+      if (shedCount >= MAX_SHED_FLAKES) return;
+      shedCount += 1;
+      flakes.push(flake);
+    };
+    const removeFlake = (index: number) => {
+      flakes.splice(index, 1);
+      shedCount -= 1;
     };
 
-    /* Loose snow slides sideways (with the wind) and falls. */
     const emitShed = (surface: SnowSurface, bin: number, count: number) => {
       for (let k = 0; k < count; k += 1) {
         const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE + (Math.random() - 0.5) * SURFACE_BIN_SIZE;
         if (!isSurfacePointAllowed(surface, x)) continue;
-        const side = Math.random() < 0.5 ? -1 : 1;
         pushShed(
-          createShedFlake(
-            x,
-            getSurfaceY(surface, x) - 1,
-            side * (8 + Math.random() * 18) + wind * 0.6,
-            40 + Math.random() * 40,
-            0.5 + Math.random() * 0.8,
-            0.45 + Math.random() * 0.35,
-          ),
+          createShedFlake(width, height, x, getSurfaceY(surface, x) - 1),
         );
       }
     };
 
-    /* Snow builds up only to PILE_LIMIT. A full bin sheds the new flake, and the
-       neighbours take a share so the pile keeps a soft, rounded shape. */
     const depositSnow = (surface: SnowSurface, bin: number, amount: number) => {
       const current = surface.depth[bin];
       const room = PILE_LIMIT - current;
@@ -339,7 +298,6 @@ export function Snowfall() {
       }
     };
 
-    /* Periodic brush-off: piles near the limit partly slide away. */
     const avalanche = () => {
       for (const surface of surfaces) {
         for (let bin = 0; bin < surface.depth.length; bin += 1) {
@@ -381,20 +339,27 @@ export function Snowfall() {
               if (removed > 0.04) {
                 surface.cool[bin] = performance.now() + 6000;
                 pushShed(
-                  createShedFlake(
-                    x,
-                    getSurfaceY(surface, x) - surface.depth[bin],
-                    (Math.random() - 0.5) * 24 - pointerVelocityX * 0.018,
-                    50 + Math.random() * 50 + Math.max(0, pointerVelocityY) * 0.018,
-                    0.45 + Math.random() * 0.9,
-                    0.45 + Math.random() * 0.4,
-                  ),
+                  createShedFlake(width, height, x, getSurfaceY(surface, x) - surface.depth[bin]),
                 );
               }
             }
           }
         }
 
+        if (surface.snowBins > 0) {
+          const depth = surface.depth;
+          let previous = depth[0];
+          let count = 0;
+          for (let bin = 0; bin < depth.length; bin += 1) {
+            const current = depth[bin];
+            const next = bin + 1 < depth.length ? depth[bin + 1] : current;
+            const value = current * 0.92 + (previous + next) * 0.04;
+            previous = current;
+            depth[bin] = value > 0.08 ? value : 0;
+            if (depth[bin] > 0.08) count += 1;
+          }
+          surface.snowBins = count;
+        }
         if (surface.snowBins === 0) continue;
 
         const gradient = context.createLinearGradient(0, surface.y - PILE_LIMIT, 0, surface.y);
@@ -419,13 +384,21 @@ export function Snowfall() {
             context.lineTo(right, getSurfaceY(surface, right));
             context.closePath();
             context.fill();
+            context.beginPath();
+            context.moveTo(left, getSurfaceY(surface, left) - surface.depth[runStart]);
+            for (let point = runStart; point < runEnd; point += 1) {
+              const x = surface.x + Math.min((point + 0.5) * SURFACE_BIN_SIZE, surface.width);
+              context.lineTo(x, getSurfaceY(surface, x) - surface.depth[point]);
+            }
+            context.strokeStyle = "rgba(255, 255, 255, 0.9)";
+            context.lineWidth = 1;
+            context.stroke();
             runStart = -1;
           }
         }
       }
     };
 
-    /* A scroll burst brushes loose snow off whatever is moving. */
     const shedAccumulatedSnow = () => {
       for (const surface of surfaces) {
         for (let bin = 0; bin < surface.depth.length; bin += 1) {
@@ -437,20 +410,12 @@ export function Snowfall() {
           surface.cool[bin] = performance.now() + 6000;
           surface.snowBins -= 1;
           pushShed(
-            createShedFlake(
-              x,
-              getSurfaceY(surface, x) - depth,
-              (Math.random() - 0.5) * 26,
-              60 + Math.random() * 50,
-              0.6 + Math.random() * 0.9,
-              0.5 + Math.random() * 0.4,
-            ),
+            createShedFlake(width, height, x, getSurfaceY(surface, x) - depth),
           );
         }
       }
     };
 
-    /* Moves the surfaces to where the page is now. Runs once per frame. */
     const applyScroll = () => {
       for (const surface of surfaces) {
         if (surface.position === "fixed") continue;
@@ -472,7 +437,6 @@ export function Snowfall() {
       pendingScrollY = 0;
     };
 
-    /* Lands a flake on the top of a surface if it crosses it this step. */
     const tryLand = (flake: Flake, prevY: number, nextX: number, nextY: number): boolean => {
       let landingSurface: SnowSurface | undefined;
       let landingBin = -1;
@@ -511,8 +475,6 @@ export function Snowfall() {
         return;
       }
 
-      // The snow keeps falling while the page scrolls. Only the costly surface re-measuring
-      // and the avalanche wait until the scroll settles, so the frames stay even.
       const scrolling = time < scrollPauseUntil;
       const delta = previousTime ? Math.min((time - previousTime) / 1000, MAX_FRAME_DELTA) : 0;
       previousTime = time;
@@ -525,7 +487,6 @@ export function Snowfall() {
         avalanche();
       }
 
-      // Gusts: a new target every few seconds, eased in, so the wind swells and fades.
       gustTimer -= delta;
       if (gustTimer <= 0) {
         gustTarget = 4 + Math.random() * 22 - (Math.random() < 0.3 ? 12 : 0);
@@ -539,20 +500,29 @@ export function Snowfall() {
       pointerVelocityX *= Math.exp(-delta * 6);
       pointerVelocityY *= Math.exp(-delta * 6);
 
-      for (const flake of flakes) {
+      for (let index = flakes.length - 1; index >= 0; index -= 1) {
+        const flake = flakes[index];
         flake.phase += delta * (0.5 + flake.speed / 200);
         const sideways = flake.drift + wind * flake.windFactor + Math.sin(flake.phase) * flake.sway;
         const nextX = flake.x + sideways * delta;
         const nextY = flake.y + flake.speed * delta;
 
         if (tryLand(flake, flake.y, nextX, nextY)) {
-          Object.assign(flake, createFlake(width, height, true));
+          if (flake.shed) {
+            removeFlake(index);
+          } else {
+            Object.assign(flake, createFlake(width, height, true));
+          }
           continue;
         }
 
         flake.x = nextX;
         flake.y = nextY;
         if (flake.y > height + 30) {
+          if (flake.shed) {
+            removeFlake(index);
+            continue;
+          }
           Object.assign(flake, createFlake(width, height, true));
         } else if (flake.x < -40) {
           flake.x = width + 30;
@@ -571,31 +541,6 @@ export function Snowfall() {
         }
       }
 
-      // Knocked-off snow keeps falling: it lands again on whatever is below, or leaves the screen.
-      for (let index = shedFlakes.length - 1; index >= 0; index -= 1) {
-        const flake = shedFlakes[index];
-        flake.phase += delta * 2;
-        flake.drift *= Math.exp(-delta * 2.2);
-        flake.speed = Math.min(flake.speed + 90 * delta, 260);
-        const nextX = flake.x + (flake.drift + wind * flake.windFactor * 0.5 + Math.sin(flake.phase) * 4) * delta;
-        const nextY = flake.y + flake.speed * delta;
-
-        if (tryLand(flake, flake.y, nextX, nextY)) {
-          shedFlakes.splice(index, 1);
-          continue;
-        }
-
-        flake.x = nextX;
-        flake.y = nextY;
-        if (flake.y > height + 30 || flake.x < -60 || flake.x > width + 60) {
-          shedFlakes.splice(index, 1);
-          continue;
-        }
-
-        const size = flake.radius * 2.6;
-        context.globalAlpha = flake.opacity;
-        context.drawImage(dotSprite, flake.x - size / 2, flake.y - size / 2, size, size);
-      }
       context.globalAlpha = 1;
     };
 
@@ -622,7 +567,6 @@ export function Snowfall() {
       if (event.pointerType === "mouse" || event.pointerType === "pen") {
         pointerWindTarget = Math.max(-60, Math.min(60, pointerVelocityX * 0.15));
         pointerWindUntil = performance.now() + 240;
-        // Moving the cursor over snow brushes it off, just like a click does.
         pointerBrushUntil = performance.now() + 260;
       }
     };

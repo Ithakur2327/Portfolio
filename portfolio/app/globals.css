@@ -1,8 +1,5 @@
 @import "./breakpoints.generated.css";
  
-/* ═══════════════════════════════════════════════════════════
-   FONTS — self-hosted (no external request, never 404s)
-═══════════════════════════════════════════════════════════ */
 @font-face {
   font-family: 'Geist Pixel Square';
   src: url('/fonts/GeistPixel-Square.woff2') format('woff2');
@@ -11,10 +8,6 @@
   font-display: swap;
 }
  
-/* ═══════════════════════════════════════════════════════════
-   @property — GPU-interpolated custom properties
-   Registered FIRST so they apply globally from load.
-═══════════════════════════════════════════════════════════ */
 @property --skill-glow {
   syntax: "<color>";
   inherits: false;
@@ -26,9 +19,6 @@
   initial-value: 0;
 }
  
-/* ═══════════════════════════════════════════════════════════
-   THEME TOKENS
-═══════════════════════════════════════════════════════════ */
 :root, html.dark {
   --h-info-icon-bg:  #000000;
   --bg-base:        #050608;
@@ -129,18 +119,12 @@ html {
 html.light {
   background: var(--bg-base);
 }
-/* ═══════════════════════════════════════════════════════════
-   RESET
-═══════════════════════════════════════════════════════════ */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   HTML & BODY
-═══════════════════════════════════════════════════════════ */
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 64px;
@@ -170,17 +154,12 @@ img, svg, canvas {
   image-rendering: auto;
 }
 
-/* Oneko pixel-art sprite — must render crisp, not smoothed */
 #oneko {
   image-rendering: pixelated;
   image-rendering: -moz-crisp-edges;
   image-rendering: crisp-edges;
 }
 
-
-/* ═══════════════════════════════════════════════════════════
-   SCROLLBAR
-═══════════════════════════════════════════════════════════ */
 ::-webkit-scrollbar       { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
@@ -195,9 +174,6 @@ img, svg, canvas {
   scrollbar-color: color-mix(in srgb, #0ABAB5 55%, var(--border)) transparent;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   SELECTION & BASE LINKS
-═══════════════════════════════════════════════════════════ */
 ::selection { background: var(--accent); color: var(--accent-fg); }
 a { color: inherit; text-decoration: none; }
 
@@ -206,18 +182,12 @@ a, button, [role="button"], label {
   touch-action: manipulation;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   COMPOSITOR-ONLY TRANSITIONS
-═══════════════════════════════════════════════════════════ */
 a, button, [role="button"] {
   transition-property: color, background-color, border-color, opacity, transform, box-shadow;
   transition-timing-function: var(--spring-smooth);
   transition-duration: 0.18s;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   width is controlled from one place.
-═══════════════════════════════════════════════════════════ */
 :root {
   --content-width: 850px;
   --content-width-inset: calc(var(--content-width) - 40px);
@@ -232,7 +202,6 @@ a, button, [role="button"] {
   z-index: 1;
   isolation: isolate;
 }
-
 
 .page-wrapper > * + * {
   margin-top: 38px;
@@ -256,11 +225,6 @@ a, button, [role="button"] {
   margin-top: 0 !important;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   NAVBAR — --nav-h is the single source of truth for its height. The page's
-   top padding and the sky/sparkle bridge below it use the same variable, so
-   all three are the same height on every device by construction.
-═══════════════════════════════════════════════════════════ */
 :root { --nav-h: 52px; }
 @media (--tablet-split-down) { :root { --nav-h: 58px; } }
 @media (--nav-roomy)         { :root { --nav-h: 70px; } }
@@ -287,9 +251,6 @@ a, button, [role="button"] {
 }
 .nav-inner { margin-top: env(safe-area-inset-top, 0px); }
 
-/* Navbar backdrop — a light frosted band across the full width, matching the
-   original (blur 4px, 1% tint, 12% once scrolled). It fades out below the bar
-   with a mask, so no bottom line is ever visible. */
 .nav-root::after {
   content: "";
   position: absolute;
@@ -317,7 +278,6 @@ a, button, [role="button"] {
     transparent 100%
   );
 }
-
 
 .nav-root.scrolled { background: transparent; }
 
@@ -367,8 +327,6 @@ a, button, [role="button"] {
   border: 1.5px solid var(--border);
   opacity: 0; transform: scale(0.7) translateY(8px);
   transition: opacity 0.45s cubic-bezier(0.16,1,0.3,1), transform 0.45s cubic-bezier(0.16,1,0.3,1);
-  /* Keeps the crop crisp at every DPR instead of letting the browser
-     snap it to fractional device pixels mid-transition. */
   transform-style: flat;
 }
 .logo-avatar.show { opacity: 1; transform: translateX(4px) scale(1) translateY(0); }
@@ -451,29 +409,18 @@ html.light .intro-shell-imgwrap img { filter: brightness(0.94) saturate(1.04); }
   }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TYPOGRAPHY
-═══════════════════════════════════════════════════════════ */
 h1, h2, h3 {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   KEYFRAME ANIMATIONS
-═══════════════════════════════════════════════════════════ */
 @keyframes shimmer {
   from { background-position: -200% center; }
   to   { background-position:  200% center; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ═══════════════════════════════════════════════════════════
-   3D SLAB — a section's content area  (see components/Panel3D.tsx)
-   Every dimension is in container units (cqw) of the slab's own stage, so
-   thickness, radius and shadow re-proportion automatically with its width.
-═══════════════════════════════════════════════════════════ */
 :root, html.dark {
   --s3d-face-a:   #0f1013;
   --s3d-face-b:   #14151a;
@@ -511,15 +458,14 @@ html.light {
   padding: 0 clamp(6px, 1.8vw, 20px);
 }
 .s3d__body {
-  --d: clamp(2px, 0.5cqw, 4px);      /* thickness of the slab */
-  --r: clamp(14px, 2.6cqw, 24px);      /* corner radius */
+  --d: clamp(2px, 0.5cqw, 4px);      
+  --r: clamp(14px, 2.6cqw, 24px);      
   position: relative;
   border-radius: var(--r);
 }
 .s3d__body.is-hot     { will-change: transform; transition: transform 0.16s cubic-bezier(0.22, 0.61, 0.36, 1); }
 .s3d__body.is-leaving { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* ground shadow — painted once, never re-rastered while content changes */
 .s3d__shadow {
   position: absolute; inset: 0; border-radius: var(--r); pointer-events: none;
   transform: translateY(calc(var(--d) * 0.18));
@@ -528,7 +474,6 @@ html.light {
     0 calc(var(--d) * 0.8) calc(var(--d) * 1.3) calc(var(--d) * -0.9) var(--s3d-shadow),
     0 calc(var(--d) * 1.5) calc(var(--d) * 2.4) calc(var(--d) * -2) var(--s3d-glow);
 }
-/* side wall — the slab's visible thickness */
 .s3d__wall {
   position: absolute; inset: 0; border-radius: var(--r); pointer-events: none;
   transform: translateY(calc(var(--d) * 0.18));
@@ -543,7 +488,6 @@ html.light {
   border: 1px solid var(--s3d-edge);
   box-shadow: inset 0 1px 0 var(--s3d-hi), inset 0 -1px 0 var(--s3d-lo);
 }
-/* soft light that follows the pointer across the surface */
 .s3d__gloss {
   position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1;
 }
@@ -553,14 +497,10 @@ html.light {
   opacity: 0; transition: opacity 0.35s ease; will-change: transform, opacity;
 }
 
-/* "lift": depth + shadow only, around something that already has a surface */
 .s3d[data-variant="lift"] { padding: 0 0 clamp(8px, 2cqw, 14px); }
 .s3d[data-variant="lift"] .s3d__body { --d: clamp(2px, 0.5cqw, 5px); --r: 10px; }
 .s3d[data-variant="lift"] .s3d__face { background: none; border: 0; box-shadow: none; }
 
-/* ═══════════════════════════════════════════════════════════
-   SKY BRIDGE (navbar ↔ hero) — full height behind the navbar
-═══════════════════════════════════════════════════════════ */
 .bridge {
   position: relative;
   height: calc(var(--nav-h) + 48px);
@@ -574,22 +514,16 @@ html.light {
   inset: 0;
 }
 .bridge-canvas { display: block; width: 100%; height: 100%; }
-/* light → sky + clouds only;  dark → black sparkles only */
 html.light .bridge { background: #66bcdf; }
 html.light .bridge-dark { display: none; }
 html:not(.light) .bridge-sky { visibility: hidden; }
 
-/* ═══════════════════════════════════════════════════════════
-   DOT FIELD — static grid is a pure-CSS pattern (see DotBackground.tsx).
-   Dots sit at  centre + k × 4.5px,  matching the interactive canvas.
-═══════════════════════════════════════════════════════════ */
 .dot-field {
   background-image: radial-gradient(circle at center, var(--pattern-dot) 0.85px, transparent 1.15px);
   background-size: 4.5px 4.5px;
   background-position: center;
 }
 
-/* Keep section entrances to opacity and transform so they stay compositor-friendly. */
 .reveal {
   opacity: 0;
   visibility: hidden;
@@ -610,10 +544,6 @@ html:not(.light) .bridge-sky { visibility: hidden; }
               visibility 0s;
 }
 
-
-/* ═══════════════════════════════════════════════════════════
-   TAG PILLS
-═══════════════════════════════════════════════════════════ */
 .tag {
   display: inline-flex; align-items: center;
   padding: 2px 9px; border-radius: 5px;
@@ -649,7 +579,6 @@ html:not(.light) .bridge-sky { visibility: hidden; }
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Fallback for browsers without View Transitions: colour-only easing. */
 .theme-switching,
 .theme-switching *,
 .theme-switching *::before,
@@ -666,7 +595,6 @@ html:not(.light) .bridge-sky { visibility: hidden; }
   }
 }
 
-
   body { -webkit-font-smoothing: subpixel-antialiased; }
   .nav-root, .edu-outer, .footer-root {
     border-width: 0.5px !important;
@@ -678,11 +606,6 @@ html:not(.light) .bridge-sky { visibility: hidden; }
   img[src*="devicons"], img[src*="wikimedia"], img[src*="chartjs"], img[src*="jwt"] {
     image-rendering: auto;
   }
-  /* Photographic avatar images look harsher/aliased under the
-     contrast-optimized mode above (it's tuned for flat icon art). Force
-     them back to smooth, high-quality scaling — this is the image that
-     appears in the navbar corner on scroll, so it needs to stay crisp
-     and clean at small sizes rather than looking noisy. */
   .logo-avatar img,
   .h-avatar,
   #intro-shell img,
@@ -690,7 +613,6 @@ html:not(.light) .bridge-sky { visibility: hidden; }
   img[src*="avatar-light"] {
     image-rendering: auto;
   }
-
 
 canvas {
   image-rendering: auto;
@@ -724,15 +646,12 @@ img {
 }
 .stat-card-3d:hover { transform: translateY(-5px) translateZ(0); }
 
-
 .logo-area,
 .logo-i,
 .logo-avatar {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
-
-
 
 @media (--tablet-split-down) {
   .logo-area { width: 40px; height: 40px; }
@@ -744,10 +663,6 @@ img {
   .logo-i { font-size: 15px !important; }
 }
 
-
-/* ═══════════════════════════════════════════════════════════
-   HERO LAYOUT — TABLET
-═══════════════════════════════════════════════════════════ */
 @media (--tablet) {
   section#about {
     padding-top: 0;
@@ -755,10 +670,6 @@ img {
   }
 }
 
-
-/* ═══════════════════════════════════════════════════════════
-   LOW-END DEVICE PERFORMANCE
-═══════════════════════════════════════════════════════════ */
 @media (--mobile) and (max-device-pixel-ratio: 2) {
   .nav-root {
     background: transparent !important;
@@ -767,18 +678,11 @@ img {
   }
 }
 
-
 @media (--mobile) {
   .stat-card-3d { transform: none !important; }
   .stat-card-3d:hover { transform: translateY(-2px) !important; }
 }
 
-
-
-
-/* ═══════════════════════════════════════════════════════════
-   RESPONSIVE
-═══════════════════════════════════════════════════════════ */
 @media (--nav-collapse) {
   .page-wrapper { padding: 0; }
 }
@@ -806,9 +710,6 @@ img {
   .page-wrapper { max-width: var(--content-width); }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   REDUCED MOTION
-═══════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -819,8 +720,6 @@ img {
   .reveal { opacity: 1; transform: none; transition: none; }
 }
 
-
-/* Force GPU layers only on elements that need it — avoid layer explosion */
 @media (--nav-collapse) {
 
   .reveal.visible,
@@ -828,14 +727,12 @@ img {
     will-change: auto !important;
   }
 
-  /* No 3D lift on cards — causes compositing stutter */
   .stat-card-3d,
   .stat-card-3d:hover {
     transform: none !important;
     transition: box-shadow 0.2s ease, background 0.2s ease !important;
   }
 
-  /* Touch momentum on all scroll containers */
   [style*="overflowX: auto"],
   [style*="overflow-x: auto"] {
     -webkit-overflow-scrolling: touch !important;
@@ -847,7 +744,6 @@ img {
   }
 }
 
-
 @media (--mobile-sm) and (max-device-pixel-ratio: 1) {
   .nav-root {
     background: transparent !important;
@@ -856,14 +752,10 @@ img {
   }
 }
 
-/* Ensure modal backdrops don't repaint the main thread */
 [role="dialog"] {
   contain: layout style;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   MAGNETIC BUTTON — dashed, tinted slot that appears under the pulled child
-═══════════════════════════════════════════════════════════ */
 .mag-btn {
   display: inline-block;
   cursor: pointer;
@@ -878,12 +770,6 @@ img {
 }
 @media (hover: none) { .mag-btn[data-active="true"] { border-color: transparent; background-color: transparent; } }
 
-
-/* ═══════════════════════════════════════════════════════════
-   PROJECT CARD + MODAL — static rules (they used to be injected as <style>
-   tags when a card rendered / the modal opened, which forced a document-wide
-   style recalculation at the exact moment the open animation starts).
-═══════════════════════════════════════════════════════════ */
 .proj-icon-link {
   color: var(--text-secondary);
   transition: color 0.15s ease, transform 0.15s cubic-bezier(0.16,1,0.3,1);
@@ -901,9 +787,6 @@ img {
     contain: strict;
     will-change: opacity;
   }
-  /* Blur is compositor-heavy and is the main source of jank during
-     the bottom-sheet open animation on phones/tablets, so it's
-     skipped there and only enabled from laptop width up. */
   @media (--laptop-up) {
     .pm-overlay {
       backdrop-filter: blur(6px);
@@ -918,12 +801,6 @@ img {
     background: var(--modal-solid-bg);
     border: 1px solid var(--modal-glass-border);
   }
-  /* Mobile/tablet gets a fully solid background (above) — no
-     translucency and no backdrop-filter at all, so nothing behind
-     the sheet is ever visible and there's zero blur cost during
-     the open/close slide animation. The glass/blur look is only
-     used from laptop width up, where the modal isn't driven by a
-     full-screen sliding sheet transform. */
   @media (--laptop-up) {
     .pm-shell {
       max-height: 82vh;
@@ -933,7 +810,6 @@ img {
     }
   }
 
-  /* Body is a plain, non-layout-animated div that actually scrolls */
   .pm-body {
     width: 100%;
     flex: 1 1 auto;
@@ -987,7 +863,6 @@ img {
     background: var(--bg-card);
   }
 
-  /* Desktop/laptop: horizontal split — media left, info right */
   @media (--laptop-up) {
     .pm-body { flex-direction: row; }
     .pm-media-col {
@@ -1006,12 +881,6 @@ img {
     .pm-info-col::-webkit-scrollbar { display: none; }
   }
 
-
-
-/* ═══════════════════════════════════════════════════════════
-   SECTION PANELS — each section keeps the same standalone 3D
-   slab treatment; DotJoin separates the panels.
-═══════════════════════════════════════════════════════════ */
 :root { --s3d-gutter: clamp(6px, 1.8vw, 20px); --join-h: 48px; }
 @media (--mobile) { :root { --join-h: 42px; } }
 
@@ -1090,11 +959,10 @@ img {
 .dot-join .dot-field {
   background-image: radial-gradient(circle at center, var(--pattern-dot) 0.85px, transparent 1.15px);
   background-size: 4.5px 4.5px;
+  background-repeat: space;
   background-position: 0 0;
-  background-repeat: repeat;
 }
 
-/* Snow layers sit above content without intercepting pointer input. */
 .snowfall-overlay {
   position: fixed;
   inset: 0;
@@ -1118,20 +986,16 @@ html.intro-active .snowfall-overlay { opacity: 0; }
   .snowfall-overlay { display: none; }
 }
 
-/* The hero panel and the sections panel are one connected slab. */
 .page-wrapper > section#home + .sections-shell {
   margin-top: 0;
 }
 
-/* Long sections that are off screen skip their painting and layout work until they come near. */
 #stats, #projects, #experience, #education, #quotes {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
 
-/* While a project is open, the snow stops being drawn so the morph stays smooth. */
 body.modal-open .snowfall-overlay { display: none !important; }
 
-/* The separators below the About section are about two dot rows shorter. */
 .sections-panel .dot-join--compact { --join-h: 38px; }
 @media (--mobile) { .sections-panel .dot-join--compact { --join-h: 32px; } }

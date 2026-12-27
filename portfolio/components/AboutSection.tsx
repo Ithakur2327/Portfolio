@@ -11,18 +11,11 @@ import { mq } from "@/lib/breakpoints";
 const TIFFANY = "#0ABAB5";
 const GOLD = "#D4AF37";
 
-// [[double brackets]] = highlighted words (they light up one after another as you scroll)
 const PARAGRAPHS = [
- 
-
   `I'm [[Indresh Thakur]], an [[AI Software Developer]] passionate about building intelligent products and turning ideas into [[real-world solutions]]. I enjoy creating software that combines innovation, functionality, and thoughtful design.`,
-
   `My focus is on [[AI-powered applications]], [[Generative AI]], [[LLM workflows]], and [[agentic systems]]. I love exploring how AI can simplify complex problems and create more meaningful digital experiences.`,
-
-  `Beyond building products, I spend time improving my [[problem-solving]] skills, exploring [[system design]], and contributing to [[open source]]. Through [[freelance projects]], I value clean code, continuous learning, and building things that matter.`
-]
-
-
+  `Beyond building products, I spend time improving my [[problem-solving]] skills, exploring [[system design]], and contributing to [[open source]]. Through [[freelance projects]], I value clean code, continuous learning, and building things that matter.`,
+];
 
 const countHighlights = (s: string) => (s.match(/\[\[/g) ?? []).length;
 const STARTS = PARAGRAPHS.map((_, i) => PARAGRAPHS.slice(0, i).reduce((n, p) => n + countHighlights(p), 0));
@@ -35,18 +28,13 @@ const pieceClass = (piece: VariableProximityPiece) => {
 
 function ScrollRevealText() {
   const ref = useRef<HTMLDivElement>(null);
-  // Layout-read-free scroll progress (see lib/useScrollProgress.ts).
   const progress = useScrollProgress(ref, ["start 0.85", "center 0.6"]);
 
-  // One CSS variable drives every highlight's opacity (see .ab-hl): a single
-  // style write per scroll frame, and only while the text is inside its short
-  // reveal window.
   const write = (v: number) => ref.current?.style.setProperty("--p", v.toFixed(4));
   useMotionValueEvent(progress, "change", write);
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     write(reduced ? 1 : progress.get());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -70,7 +58,6 @@ function ScrollRevealText() {
   );
 }
 
-// About section
 export function AboutSection() {
   const { ref, revealClass } = useReveal();
   const [greeting, setGreeting] = React.useState("Good morning");
@@ -84,7 +71,6 @@ export function AboutSection() {
     <>
       <style suppressHydrationWarning>{`
         .ab-text { display: flex; flex-direction: column; gap: 18px; }
-        /* The app's own body font (inherited), sized to the space it is given. */
         .ab-para {
           margin: 0;
           font-family: inherit;
@@ -96,7 +82,6 @@ export function AboutSection() {
           text-wrap: pretty;
           overflow-wrap: anywhere;
         }
-        /* highlights: colour + the scroll-driven fade-in (0.25 → 1) */
         .ab-hl {
           font-weight: 600;
           opacity: calc(0.25 + 0.75 * clamp(0, (var(--p) * var(--n) - var(--i) + 0.2) / 0.6, 1));

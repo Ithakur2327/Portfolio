@@ -1,11 +1,11 @@
 "use client";
+import { SectionHeader } from "./SectionHeader";
 import { useReveal } from "./useReveal";
-import { SectionTitleIcon } from "./SectionIcon";
+
 import { Timeline, type TimelineEntry } from "./Timeline";
 import { EXPERIENCE, type ExperienceItem } from "@/lib/experience-data";
 import { mq } from "@/lib/breakpoints";
 
-const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif";
 
 function toEntry(x: ExperienceItem): TimelineEntry {
   const ongoing = x.to === "Present";
@@ -40,7 +40,6 @@ function toEntry(x: ExperienceItem): TimelineEntry {
 
 const ENTRIES = EXPERIENCE.map(toEntry);
 
-// Experience section (sits right after About)
 export function ExperienceSection() {
   const { ref, revealClass } = useReveal();
 
@@ -53,12 +52,8 @@ export function ExperienceSection() {
       `}</style>
 
       <section id="experience" ref={ref} className={revealClass}>
+          <SectionHeader id="experience" title="Experience" inset={22} insetMobile={8} />
         <div className="xp-content">
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1, fontFamily: SF, color: "var(--text-primary)" }}>
-            <SectionTitleIcon type="briefcase" />
-            Experience
-          </span>
-          <div style={{ height: 1, background: "var(--border)", margin: "18px 0 24px" }} />
           <Timeline data={ENTRIES} />
         </div>
       </section>
