@@ -1,11 +1,11 @@
 "use client";
+import { SectionHeader } from "./SectionHeader";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 import { useReveal } from "./useReveal";
 import { useTheme } from "./ThemeProvider";
-import { SectionIcon } from "./SectionIcon";
 import { mq } from "@/lib/breakpoints";
 import { useIsLaptopUp, useIsTablet } from "@/lib/useBreakpoint";
 
@@ -29,10 +29,10 @@ type HeatLevels = [string, string, string, string, string, string, string];
 interface HeatPalette { label: string; swatch: string; dark: HeatLevels; light: HeatLevels; }
 
 const HEAT_PALETTES: Record<PaletteKey, HeatPalette> = {
-  tiffany:  { label: "Tiffany", swatch: "#0abab5", dark: ["#123f42", "#155c5d", "#167775", "#15938e", "#18b3aa", "#29d3c7", "#63f2df"], light: ["#b4eee7", "#8be4db", "#5bd7cc", "#32c8bb", "#16b4a8", "#09998e", "#08756d"] },
-  blue:     { label: "Blue", swatch: "#1262c4", dark: ["#16385c", "#174d7b", "#1a639b", "#207abd", "#2995df", "#43b1f5", "#72ccff"], light: ["#c5ddfb", "#9fc8f5", "#78b1ed", "#5599e0", "#347fd0", "#2067b7", "#14539a"] },
-  green:    { label: "Green", swatch: "#30a14e", dark: ["#174226", "#1b5a30", "#20743c", "#278f4a", "#32ad5c", "#48cc73", "#75ed98"], light: ["#bde9c8", "#95d8a8", "#6cc987", "#48b36a", "#329d53", "#22833f", "#186c32"] },
-  original: { label: "Original", swatch: "#c46212", dark: ["#492812", "#65320e", "#823b0b", "#a1470a", "#c3560a", "#e76d10", "#ff9a32"], light: ["#ffe0a3", "#ffcd76", "#ffb94f", "#ffa32f", "#ef8518", "#d76a0d", "#ad4d08"] },
+  tiffany:  { label: "Tiffany", swatch: "#0abab5", dark: ["#0f3d40", "#0f6163", "#0e8c86", "#12b8ad", "#1fd9cc", "#4cf2e3", "#a0fff4"], light: ["#a3efe6", "#6ce6da", "#38d3c5", "#12bcaf", "#08a198", "#06867e", "#056c66"] },
+  blue:     { label: "Blue", swatch: "#1262c4", dark: ["#0f3560", "#124d8f", "#1768bd", "#1f86ec", "#3aa5ff", "#66c0ff", "#b0e4ff"], light: ["#b2d6ff", "#86bdff", "#58a3f7", "#3587ea", "#1d6fd8", "#1358b8", "#0c4494"] },
+  green:    { label: "Green", swatch: "#30a14e", dark: ["#0f3d1f", "#135d2e", "#1a7d3e", "#22a652", "#2fcc68", "#4fee85", "#a0ffb8"], light: ["#aaeabc", "#7adb9b", "#4bc97c", "#2db361", "#1c9749", "#15793a", "#0e5f2b"] },
+  original: { label: "Original", swatch: "#c46212", dark: ["#4d2410", "#74370f", "#9c4c10", "#c95e0c", "#ee7514", "#ff9236", "#ffc27e"], light: ["#ffd68a", "#ffc059", "#ffaa33", "#f68f1a", "#e5760c", "#c75e08", "#9e4606"] },
 };
 const HEAT_PALETTE_ORDER: PaletteKey[] = ["tiffany", "blue", "green", "original"];
 const HEAT_STORAGE_KEY = "heatmap-palettes-v1";
@@ -89,7 +89,6 @@ function Spin({ color }: { color: string }) {
     </div>
   );
 }
-
 
 const LEETCODE_ICON_DATA_URI = "data:image/png;base64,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";
 
@@ -340,6 +339,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
 
     const lcMonthLabels: { label: string; col: number }[] = [];
     lcWeeks.forEach((wk, wi) => {
+      if (wk[0].date.getFullYear() !== new Date().getFullYear()) return;
       const lbl = MON_SHORT[wk[0].date.getMonth()];
       const last = lcMonthLabels[lcMonthLabels.length - 1];
       if (!last || last.label !== lbl) {
@@ -407,7 +407,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
                   <div
                     key={di}
                     className={`lc-cell lc-cell-${lcLvl(day.count)}`}
-                    style={{ width: CELL, height: CELL, borderRadius: 2, cursor: "default", transition: "transform 0.1s" }}
+                    style={{ width: CELL, height: CELL, borderRadius: 2, cursor: "default", transition: "transform 0.1s", ["--cell-d" as string]: `${(wi + di) * 16}ms` } as React.CSSProperties}
                     onMouseEnter={e => handleCellEnter(e, k, day.count)}
                     onMouseLeave={handleCellLeave}
                   />
@@ -419,7 +419,6 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
       </div>
     </div>
   ), [lcWeeks, lcMonthLabels, CELL, GAP, STEP, handleCellEnter, handleCellLeave]);
-
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -515,7 +514,30 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
 const MONTHS_GH = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYS_GH = ["","Mon","","Wed","","Fri",""];
 
+function StarIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.7l1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function useGithubStars(username: string) {
+  const [stars, setStars] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`https://api.github.com/users/${username}/repos?per_page=100`, { signal: controller.signal })
+      .then(response => (response.ok ? response.json() : Promise.reject(new Error("github"))))
+      .then((repos: { stargazers_count: number; fork: boolean }[]) =>
+        setStars(repos.filter(repo => !repo.fork).reduce((sum, repo) => sum + repo.stargazers_count, 0)))
+      .catch(() => setStars(null));
+    return () => controller.abort();
+  }, [username]);
+  return stars;
+}
+
 function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
+  const stars = useGithubStars(username);
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [weeks, setWeeks] = useState<Week[]>([]);
@@ -608,14 +630,12 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
     setHovered(null);
   }, []);
 
-  // The ~370 cells never depend on the tooltip state, so they are built once
-  // and React skips them entirely when a hover re-renders this component.
   const ghGrid = useMemo(() => {
   const monthLabels: { label: string; col: number }[] = [];
   weeks.forEach((w, wi) => {
     if (!w.days[0]) return;
     const d = new Date(w.days[0].date + "T00:00:00");
-    if (d.getFullYear() < currentYear) return;
+    if (d.getFullYear() !== currentYear) return;
     const lbl = MONTHS_GH[d.getMonth()];
     const last = monthLabels[monthLabels.length - 1];
     if (!last || last.label !== lbl) {
@@ -649,7 +669,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
                   <div
                     key={di}
                     className={`gh-cell gh-cell-${lvl(day.contributionCount)}`}
-                    style={{ width: CELL, height: CELL, borderRadius: 2, cursor: "default" }}
+                    style={{ width: CELL, height: CELL, borderRadius: 2, cursor: "default", ["--cell-d" as string]: `${(wi + di) * 16}ms` } as React.CSSProperties}
                     onMouseEnter={e => handleCellEnter(e, day.date, day.contributionCount)}
                     onMouseLeave={handleCellLeave}
                   />
@@ -687,7 +707,13 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
       {loading ? <Spin color="#FFA116" /> : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, marginBottom: 4, minHeight: isLaptopUp ? 56 : undefined, display: "flex", alignItems: "center" }}>
-            {isLive ? `${currentYear} contributions` : `${currentYear} activity (preview)`}
+            <span>{isLive ? `${currentYear} contributions` : `${currentYear} activity (preview)`}</span>
+            {stars !== null && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 10, color: "var(--text-primary)" }}>
+                <StarIcon size={11} />
+                {stars.toLocaleString("en-IN")} stars
+              </span>
+            )}
           </div>
           <div
             className="heatmap-scroll"
@@ -722,6 +748,7 @@ function HeatmapPaletteButton({
   const [popped, setPopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const active = HEAT_PALETTES[activeKey];
+  const levels = isDark ? active.dark : active.light;
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -761,33 +788,20 @@ function HeatmapPaletteButton({
         aria-expanded={open}
         aria-label={`Change heatmap colours (editing ${isDark ? "dark" : "light"} theme)`}
         title={`Heatmap colours — editing ${isDark ? "dark" : "light"} theme`}
-        className="section-title-icon-3d"
+        className="heat-swatch-btn"
         style={{
-          width: 34, height: 34, borderRadius: 9,
-          background: "var(--bg-secondary)",
+          width: 26, height: 26, padding: 0, cursor: "pointer", flexShrink: 0,
+          borderRadius: 9,
           border: "1px solid var(--border)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          color: "var(--text-secondary)", flexShrink: 0,
-          padding: 0, cursor: "pointer", position: "relative",
+          background: `conic-gradient(from 45deg, ${levels[6]} 0 25%, ${levels[4]} 25% 50%, ${levels[2]} 50% 75%, ${levels[0]} 75% 100%)`,
+          boxShadow: open
+            ? `0 0 0 3px color-mix(in srgb, ${active.swatch} 35%, transparent), 0 6px 14px -6px ${active.swatch}`
+            : "0 2px 6px -3px rgba(0, 0, 0, 0.45)",
           opacity: popped ? 1 : 0,
-          transform: !popped ? "scale(0.4)" : hovered || open ? "scale(1.14)" : "scale(1)",
-          transition: popped
-            ? "transform 0.28s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease, border-color 0.15s ease"
-            : "opacity 0.3s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1)",
-          borderColor: open ? active.swatch : "var(--border)",
+          transform: !popped ? "scale(0.4) rotate(-90deg)" : hovered || open ? "rotate(90deg) scale(1.08)" : "rotate(0deg) scale(1)",
+          transition: "transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease, box-shadow 0.2s ease",
         }}
-      >
-        <SectionIcon type="chart" size={15} strokeWidth={2} />
-        <span
-          aria-hidden="true"
-          style={{
-            position: "absolute", right: -3, bottom: -3,
-            width: 9, height: 9, borderRadius: "50%",
-            background: active.swatch,
-            border: "2px solid var(--bg-base)",
-          }}
-        />
-      </button>
+      />
 
       {open && (
         <div
@@ -842,8 +856,23 @@ function HeatmapPaletteButton({
   );
 }
 
-// Stats section
 export function StatsSection() {
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    const root = panelsRef.current;
+    if (!root) return;
+    const cards = Array.from(root.children) as HTMLElement[];
+    const ratios = cards.map(() => 0);
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        ratios[cards.indexOf(entry.target as HTMLElement)] = entry.intersectionRatio;
+      });
+      setSlide(ratios.indexOf(Math.max(...ratios)));
+    }, { root, threshold: [0, 0.25, 0.5, 0.75, 1] });
+    cards.forEach(card => observer.observe(card));
+    return () => observer.disconnect();
+  }, []);
   const { ref: statsRef, revealClass } = useReveal(0.15);
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -987,12 +1016,14 @@ export function StatsSection() {
 
         .about-panels {
           display: grid;
-          gap: 14px;
+          gap: 18px;
           align-items: stretch;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           position: relative;
           align-content: stretch;
         }
+        .about-panels > .stat-card-3d { width: 100%; min-width: 0; }
+
 
         ${mq.tablet} {
           .about-panels { grid-template-columns: 1fr !important; }
@@ -1021,21 +1052,27 @@ export function StatsSection() {
         .stat-card-3d ::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(10,186,181,0.45); }
         .heatmap-scroll { scrollbar-width: none; -ms-overflow-style: none; }
         .stat-card-3d .heatmap-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+        .lc-header-stats, .lc-header-stats-chips { flex-wrap: wrap !important; }
+        .lc-header-stats { row-gap: 8px !important; }
+        .lc-emh-box { flex-wrap: wrap !important; row-gap: 4px !important; }
+        .panel-dots { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+        .panel-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--border); cursor: pointer; transition: width 0.25s ease, background-color 0.25s ease; }
+        .panel-dot[data-active] { width: 22px; background: #0abab5; }
+        ${mq.mobile} {
+          .about-panels { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+          .about-panels::-webkit-scrollbar { display: none; }
+          .about-panels > .stat-card-3d { flex: 0 0 100%; scroll-snap-align: start; }
+        }
       `}</style>
 
       <section id="stats" ref={statsRef} className={revealClass}>
+          <SectionHeader id="stats" title="Stats" adornment={<HeatmapPaletteButton isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} inset={22} insetMobile={8} />
           <div className="about-content">
-            <div>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1, fontFamily: SF, color: "var(--text-primary)" }}>
-                <HeatmapPaletteButton isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />
-                Stats
-              </span>
-            </div>
-            <div style={{ height: 1, background: "var(--border)", margin: "18px 0 20px" }} />
             <div
+              ref={panelsRef}
               className="about-panels"
               style={{
-                paddingBottom: 32,
+                paddingBottom: 0,
                 ...Object.fromEntries(activeLevels.map((color, index) => [`--heat-${index + 1}`, color])),
               } as React.CSSProperties}
             >
@@ -1045,6 +1082,23 @@ export function StatsSection() {
               <div className="stat-card-3d">
                 <LeetCodeStats username="IThakur09" />
               </div>
+            </div>
+            <div className="panel-dots" role="tablist" aria-label="Stats slides">
+              {["GitHub", "LeetCode"].map((name, index) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  aria-selected={slide === index}
+                  aria-label={`Show ${name}`}
+                  className="panel-dot"
+                  data-active={slide === index ? "" : undefined}
+                  onClick={() => {
+                    const card = panelsRef.current?.children[index] as HTMLElement | undefined;
+                    card?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                  }}
+                />
+              ))}
             </div>
           </div>
       </section>

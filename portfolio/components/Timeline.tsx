@@ -10,16 +10,35 @@ export interface TimelineEntry {
   label: string;
   sublabel?: string;
   current?: boolean;
+  kind?: string;
   content: React.ReactNode;
 }
 
-function Marker({ target, current }: { target: React.RefObject<HTMLElement | null>; current?: boolean }) {
+function Marker({ target, current, kind }: { target: React.RefObject<HTMLElement | null>; current?: boolean; kind?: string }) {
   const scrollYProgress = useScrollProgress(target as React.RefObject<HTMLElement | null>, ["start 0.78", "start 0.55"]);
   const on = useTransform(scrollYProgress, [0, 1], [0, 1]);
   return (
     <span className="tl-marker" aria-hidden="true">
-      <span className="tl-marker-ring" />
-      <motion.span className="tl-marker-core" style={{ opacity: on, scale: on }} />
+      <motion.span className="tl-marker-tile" style={{ opacity: on, scale: on }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          {kind === "Internship" ? (
+            <>
+              <path d="M22 10 12 5 2 10l10 5 10-5z" />
+              <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+            </>
+          ) : kind === "Freelance" ? (
+            <>
+              <rect x="3" y="4" width="18" height="12" rx="2" />
+              <path d="M2 20h20" />
+            </>
+          ) : (
+            <>
+              <rect x="3" y="7" width="18" height="13" rx="2" />
+              <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+            </>
+          )}
+        </svg>
+      </motion.span>
       {current && <span className="tl-marker-pulse" />}
     </span>
   );
@@ -34,7 +53,7 @@ function Entry({ entry }: { entry: TimelineEntry }) {
         {entry.sublabel && <span className="tl-date-sub">{entry.sublabel}</span>}
       </div>
       <div className="tl-rail-cell">
-        <Marker target={ref} current={entry.current} />
+        <Marker target={ref} current={entry.current} kind={entry.kind} />
       </div>
       <div className="tl-body">{entry.content}</div>
     </div>
@@ -72,18 +91,22 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
         .tl-track { background: rgba(0, 216, 255, 0.22); }
         .tl-fill { background: #00d8ff; transform-origin: top; will-change: transform; }
 
-        .tl-marker { position: relative; width: 20px; height: 20px; display: block; z-index: 1; }
-        .tl-marker-ring {
-          position: absolute; inset: 0; border-radius: 50%;
-          background: var(--bg-base); border: 2px solid var(--border);
+        .tl-marker { position: relative; width: 24px; height: 24px; display: block; z-index: 1; }
+        .tl-marker-tile {
+          position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; color: #00d8ff;
+          background: linear-gradient(160deg, rgba(0, 216, 255, 0.18), rgba(10, 186, 181, 0.06)), var(--bg-card);
+          border: 1px solid rgba(0, 216, 255, 0.5);
+          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -10px rgba(0, 216, 255, 0.7);
         }
-        .tl-marker-core { position: absolute; inset: 4px; border-radius: 50%; background: #0abab5; }
+        html.light .tl-marker-tile {
+          color: #0a8f8a; border-color: rgba(10, 186, 181, 0.6);
+          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -12px rgba(10, 186, 181, 0.6);
+        }
         .tl-marker-pulse {
-          position: absolute; inset: 0; border-radius: 50%;
-          border: 2px solid #0abab5; opacity: 0;
+          position: absolute; inset: 0; border-radius: 8px; border: 1px solid rgba(0, 216, 255, 0.6);
           animation: tl-pulse 2.4s ease-out infinite;
         }
-        @keyframes tl-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(2.1); opacity: 0; } }
+        @keyframes tl-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }
 
         .tl-body { min-width: 0; }
 
@@ -125,7 +148,7 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
         .xp-badge {
           position: relative; display: inline-flex; align-items: center; overflow: hidden;
           font-family: ${MONO}; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1;
-          padding: 7px 11px; border-radius: 0; white-space: nowrap; color: #d9f7ff;
+          padding: 7px 11px; border-radius: 7px; white-space: nowrap; color: #d9f7ff;
           background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%), rgba(0, 216, 255, 0.1);
           border: 1px solid rgba(0, 216, 255, 0.5);
         }

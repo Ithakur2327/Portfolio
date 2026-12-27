@@ -29,7 +29,7 @@ type SnowSurface = {
   position: "fixed" | "sticky" | "flow";
 };
 
-const MAX_PIXEL_RATIO = 1;
+const MAX_PIXEL_RATIO = 2;
 const MAX_FRAME_DELTA = 0.04;
 const MIN_FLAKES = 36;
 const MAX_FLAKES = 90;

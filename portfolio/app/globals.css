@@ -29,8 +29,8 @@
   --border:         #5b5e67;
   --line:           rgba(255,255,255,0.16);
   --text-primary:   #ffffff;
-  --text-secondary: #dadce3;
-  --text-muted:     #a6aab5;
+  --text-secondary: #eceef2;
+  --text-muted:     #c4c8d0;
   --accent:         #fafafa;
   --accent-fg:      #09090b;
   --link:           #60a5fa;
@@ -78,11 +78,11 @@ html.light {
   --bg-secondary:   rgba(255,255,255,0.92);
   --bg-hover:       rgba(242,242,240,0.95);
   --bg-card:        #ffffff;
-  --border:         #d8d8d4;
+  --border:         #c9c9c4;
   --line:           rgba(0,0,0,0.09);
   --text-primary:   #0a0a0a;
-  --text-secondary: #1a1a1a;
-  --text-muted:     #666660;
+  --text-secondary: #111111;
+  --text-muted:     #4a4a46;
   --accent:         #1a1a1a;
   --accent-fg:      #f2f2f0;
   --link:           #2563eb;
@@ -595,7 +595,7 @@ html:not(.light) .bridge-sky { visibility: hidden; }
   }
 }
 
-  body { -webkit-font-smoothing: subpixel-antialiased; }
+  body { -webkit-font-smoothing: antialiased; }
   .nav-root, .edu-outer, .footer-root {
     border-width: 0.5px !important;
   }
@@ -999,3 +999,9 @@ body.modal-open .snowfall-overlay { display: none !important; }
 
 .sections-panel .dot-join--compact { --join-h: 38px; }
 @media (--mobile) { .sections-panel .dot-join--compact { --join-h: 32px; } }
+
+html {
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

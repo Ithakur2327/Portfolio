@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { Project } from "@/lib/projects-data";
-import { ProjectCard, ProjectModal, ProjectStyles, type Origin } from "./ProjectCard";
+import { ProjectCard, ProjectModal, ProjectStyles, useDesktopPointer, type Origin } from "./ProjectCard";
 import { BP, mq } from "@/lib/breakpoints";
 
 type Opened = { index: number; origin: Origin | null };
@@ -14,6 +14,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   wide?: boolean;
 }) {
   const [opened, setOpened] = useState<Opened | null>(null);
+  const desktop = useDesktopPointer();
   const openProject = useCallback((index: number, origin: Origin | null) => setOpened({ index, origin }), []);
   const closeProject = useCallback(() => setOpened(null), []);
   const imageSizes = wide
@@ -36,7 +37,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
         ))}
       </div>
       {active && opened && (
-        <ProjectModal key={`open-${active.name}`} proj={active} origin={opened.origin} onClose={closeProject} />
+        <ProjectModal key={`open-${active.name}`} proj={active} origin={opened.origin} desktop={desktop} onClose={closeProject} />
       )}
     </>
   );

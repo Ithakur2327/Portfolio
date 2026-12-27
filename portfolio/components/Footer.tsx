@@ -323,9 +323,10 @@ export function FooterLogotype() {
 
         .ft-band {
           position: relative; left: 50%; margin-left: -50vw; width: 100vw; box-sizing: border-box;
-          background: var(--bg-base);
+          background: transparent;
           border-top: 1px solid var(--border);
           box-shadow: none;
+          overflow: hidden;
           margin-top: 0 !important;
           padding: clamp(18px, 2.6vw, 34px) 0 clamp(2px, 0.3vw, 6px);
         }
@@ -354,13 +355,13 @@ export function FooterLogotype() {
       `}</style>
 
       <div ref={ref} className="ft-band-wrap">
-        <motion.div style={{ y }}>
-          <div className="ft-band">
-            <div className="ft-band-inner">
+        <div className="ft-band">
+          <div className="ft-band-inner">
+            <motion.div style={{ y }}>
               <FluidGradientText text="IThakur.Dev" />
-            </div>
+            </motion.div>
           </div>
-        </motion.div>
+        </div>
       </div>
       <div className="ft-end-rule" aria-hidden="true" />
     </>

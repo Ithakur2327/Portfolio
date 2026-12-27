@@ -13,6 +13,7 @@ function toEntry(x: ExperienceItem): TimelineEntry {
     label: `${x.from} – ${x.to}`,
     sublabel: x.duration ?? (ongoing ? "Ongoing" : undefined),
     current: ongoing,
+    kind: x.kind,
     content: (
       <article className="xp-card">
         <div className="xp-period-inline">{x.from} – {x.to}</div>
