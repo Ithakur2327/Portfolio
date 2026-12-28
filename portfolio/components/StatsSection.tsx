@@ -442,7 +442,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
       {loading ? <Spin color="#FFA116" /> : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <div className="lc-header-stats" style={{ display: "flex", alignItems: "center", flexWrap: "nowrap", gap: 8, marginBottom: 4, minWidth: 0, minHeight: isLaptopUp ? 56 : undefined }}>
-            <span className="lc-activity-label" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, flexShrink: 0, minWidth: 0, whiteSpace: "nowrap" }}>{currentYear} activity <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>—</span></span>
+            <span className="lc-activity-label" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, flexShrink: 0, minWidth: 0, whiteSpace: "nowrap" }}>{currentYear}<span className="lc-activity-word"> activity</span> <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>—</span></span>
             <div className="lc-header-stats-chips" style={{ display: "flex", alignItems: "center", gap: isLaptopUp ? 3 : 4, flexWrap: "nowrap", minWidth: 0, flex: "1 1 auto", justifyContent: "flex-end", overflow: "hidden", paddingRight: isLaptopUp ? 12 : 6 }}>
               <div
                 className="lc-solved-box"
@@ -527,10 +527,9 @@ function useGithubStars(username: string) {
   const [stars, setStars] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`https://api.github.com/users/${username}/repos?per_page=100`, { signal: controller.signal })
-      .then(response => (response.ok ? response.json() : Promise.reject(new Error("github"))))
-      .then((repos: { stargazers_count: number; fork: boolean }[]) =>
-        setStars(repos.filter(repo => !repo.fork).reduce((sum, repo) => sum + repo.stargazers_count, 0)))
+    fetch(`/api/github-stats?username=${encodeURIComponent(username)}`, { signal: controller.signal })
+      .then(response => (response.ok ? response.json() : Promise.reject(new Error("github-stats"))))
+      .then((data: { stars: number }) => setStars(data.stars))
       .catch(() => setStars(null));
     return () => controller.abort();
   }, [username]);
@@ -738,22 +737,79 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
   );
 }
 
-function HeatmapPaletteDot({ isDark, activeKey, onSelect }: {
+function HeatmapPaletteButton({ isDark, activeKey, onSelect }: {
   isDark: boolean;
   activeKey: PaletteKey;
   onSelect: (key: PaletteKey) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const active = HEAT_PALETTES[activeKey];
-  const next = HEAT_PALETTE_ORDER[(HEAT_PALETTE_ORDER.indexOf(activeKey) + 1) % HEAT_PALETTE_ORDER.length];
+  const levels = isDark ? active.dark : active.light;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: Event) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      className="heat-dot"
-      onClick={() => onSelect(next)}
-      aria-label={`Heatmap colours: ${active.label}. Click for ${HEAT_PALETTES[next].label}`}
-      title={`${isDark ? "Dark" : "Light"} heatmap: ${active.label}`}
-      style={{ background: active.swatch }}
-    />
+    <div ref={wrapRef} className="heat-pal">
+      <button
+        type="button"
+        className="heat-sq"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Heatmap colours: ${active.label}. Open the colour options`}
+        title="Heatmap colours"
+        onClick={() => setOpen(value => !value)}
+        style={{
+          background: `linear-gradient(135deg, ${levels[0]} 0 25%, ${levels[1]} 25% 50%, ${levels[2]} 50% 75%, ${levels[3]} 75%)`,
+        }}
+      />
+      {open && (
+        <div role="listbox" aria-label="Heatmap colour options" className="heat-menu">
+          {HEAT_PALETTE_ORDER.map(key => {
+            const option = HEAT_PALETTES[key];
+            const selected = key === activeKey;
+            const colors = isDark ? option.dark : option.light;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                data-selected={selected ? "" : undefined}
+                className="heat-opt"
+                onClick={() => {
+                  onSelect(key);
+                  setOpen(false);
+                }}
+              >
+                <span className="heat-opt-sw" aria-hidden="true">
+                  {colors.map((color, index) => (
+                    <span key={index} style={{ background: color }} />
+                  ))}
+                </span>
+                <span>{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -996,8 +1052,70 @@ export function StatsSection() {
         }
       `}</style>
 
+            <style suppressHydrationWarning>{`
+        .heat-pal { position: relative; display: inline-flex; margin-left: 10px; vertical-align: middle; flex-shrink: 0; }
+        .heat-sq {
+          width: 22px; height: 22px; padding: 0; border-radius: 6px; cursor: pointer; flex-shrink: 0;
+          border: 1px solid var(--border); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+          transition: transform 0.2s ease;
+        }
+        .heat-sq:hover, .heat-sq:focus-visible { transform: scale(1.08); outline: none; }
+        .heat-menu {
+          position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; min-width: 176px;
+          display: flex; flex-direction: column; gap: 2px; padding: 6px;
+          background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+          box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.6);
+        }
+        .heat-opt {
+          display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+          border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer;
+          color: var(--text-primary); font-family: ${SF}; font-size: 12.5px; font-weight: 600; text-align: left;
+        }
+        .heat-opt:hover, .heat-opt:focus-visible { background: var(--bg-secondary); outline: none; }
+        .heat-opt[data-selected] { background: var(--bg-secondary); border-color: var(--border); }
+        .heat-opt-sw { display: inline-flex; gap: 2px; flex-shrink: 0; }
+        .heat-opt-sw > span { width: 9px; height: 9px; border-radius: 2px; }
+        .slide-track { height: 2px !important; margin-top: 10px !important; background: rgba(212, 175, 55, 0.22) !important; }
+        .slide-thumb { background: #d4af37 !important; }
+        html.light .slide-thumb { background: #b8860b !important; }
+        .lc-header-stats {
+          display: flex !important; align-items: center !important; justify-content: space-between !important;
+          flex-wrap: nowrap !important; column-gap: 6px !important; row-gap: 6px !important;
+        }
+        .lc-header-stats-chips {
+          display: flex !important; align-items: center !important; justify-content: flex-end !important;
+          flex: 1 1 auto !important; min-width: 0 !important; margin-left: auto !important; flex-wrap: nowrap !important;
+        }
+        .lc-emh-box { flex-wrap: nowrap !important; }
+        .lc-activity-label { font-size: 10px !important; flex: 0 0 auto !important; }
+        .stat-chip-label, .stat-chip-value { font-size: 9.5px !important; }
+        .lc-solved-box, .lc-emh-box { padding: 1px 4px !important; gap: 2px !important; }
+        @media (max-width: 380px) {
+          .lc-header-stats, .lc-header-stats-chips { flex-wrap: wrap !important; }
+        }
+        @media (max-width: 430px) {
+          .lc-activity-word { display: none !important; }
+          .lc-header-stats { flex-wrap: nowrap !important; }
+          .lc-solved-box, .lc-emh-box { flex-wrap: nowrap !important; }
+          .stat-chip-label, .stat-chip-value { font-size: 9px !important; }
+        }
+        @media (max-width: 360px) {
+          .lc-header-stats, .lc-header-stats-chips { flex-wrap: wrap !important; }
+        }
+        @media (max-width: 767px) {
+          .about-panels {
+            display: flex !important; flex-direction: column !important; gap: 14px !important;
+            overflow: visible !important; scroll-snap-type: none !important; grid-template-columns: none !important;
+          }
+          .about-panels > .stat-card-3d {
+            flex: 0 0 auto !important; width: 100% !important; min-width: 0 !important; scroll-snap-align: none !important;
+          }
+          .stat-chip-label, .stat-chip-value { font-size: 10px !important; }
+          .lc-solved-box, .lc-emh-box { padding: 2px 4px !important; gap: 3px !important; flex-wrap: wrap !important; }
+        }
+      `}</style>
       <section id="stats" ref={statsRef} className={revealClass}>
-          <SectionHeader id="stats" title="Stats" dot={<HeatmapPaletteDot isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} inset={22} insetMobile={8} />
+          <SectionHeader id="stats" title="Stats" dot={<HeatmapPaletteButton isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} inset={22} insetMobile={8} />
           <div className="about-content">
             <div
               className="about-panels"
