@@ -7,14 +7,14 @@ export function SectionHeader({
   id,
   title,
   count,
-  adornment,
+  dot,
   inset = 16,
   insetMobile = 12,
 }: {
   id: string;
   title: string;
   count?: number;
-  adornment?: ReactNode;
+  dot?: ReactNode;
   inset?: number;
   insetMobile?: number;
 }) {
@@ -66,6 +66,7 @@ export function SectionHeader({
           <h2 className="sh-title">
             <a href={`#${id}`} className="sh-link">{title}</a>
             {count !== undefined && <sup className="sh-sup">({count})</sup>}
+            {dot}
             <button type="button" className="sh-copy" aria-label="Copy link to section" title="Copy link" data-copied={copied ? "" : undefined} onClick={copyLink}>
               {copied ? (
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -79,7 +80,6 @@ export function SectionHeader({
               )}
             </button>
           </h2>
-          {adornment}
         </div>
       </header>
     </>

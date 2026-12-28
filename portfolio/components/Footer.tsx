@@ -236,13 +236,13 @@ export function Footer() {
         .ft-cta:active { transform: translateY(2px); }
 
         .ft-partition { display: block; width: 100%; height: 1px; background: var(--border); }
-        .ft-sign-block { margin-top: auto; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 369px); }
+        .ft-sign-block { margin-top: auto; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 240px); }
         .ft-signature { display: block; width: 100%; height: auto; color: var(--text-primary); overflow: visible; }
         .ft-sign-rule { display: block; width: 100%; height: 1px; background: var(--border); }
 
         ${mq.mobile} {
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
-          .ft-sign-block { width: min(100%, 300px); }
+          .ft-sign-block { width: min(100%, 200px); }
           .ft-cta { height: 32px; padding: 0 12px; font-size: 11.5px; }
         }
       `}</style>

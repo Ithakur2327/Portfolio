@@ -1,5 +1,11 @@
 "use client";
 
+function isLowEndDevice() {
+  if (typeof navigator === "undefined") return false;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  return cores <= 4 || memory <= 4;
+}
 import { useEffect, useRef } from "react";
 
 type Flake = {
@@ -29,7 +35,8 @@ type SnowSurface = {
   position: "fixed" | "sticky" | "flow";
 };
 
-const MAX_PIXEL_RATIO = 2;
+const SNOW_DIFFUSE = 0.03;
+const MAX_PIXEL_RATIO = isLowEndDevice() ? 1 : 2;
 const MAX_FRAME_DELTA = 0.04;
 const MIN_FLAKES = 36;
 const MAX_FLAKES = 90;
@@ -300,15 +307,14 @@ export function Snowfall() {
 
     const avalanche = () => {
       for (const surface of surfaces) {
-        for (let bin = 0; bin < surface.depth.length; bin += 1) {
+        for (let bin = 1; bin < surface.depth.length - 1; bin += 1) {
           const depth = surface.depth[bin];
           if (depth < PILE_LIMIT * 0.9 || Math.random() > 0.5) continue;
-          surface.depth[bin] = depth * 0.4;
-          if (surface.depth[bin] <= 0.08) {
-            surface.depth[bin] = 0;
-            surface.snowBins -= 1;
-          }
-          emitShed(surface, bin, 2);
+          const slide = (depth - PILE_LIMIT * 0.8) * 0.5;
+          surface.depth[bin] -= slide;
+          const side = Math.random() < 0.5 ? bin - 1 : bin + 1;
+          if (surface.depth[side] <= 0.08) surface.snowBins += 1;
+          surface.depth[side] += slide;
         }
       }
     };
@@ -353,10 +359,10 @@ export function Snowfall() {
           for (let bin = 0; bin < depth.length; bin += 1) {
             const current = depth[bin];
             const next = bin + 1 < depth.length ? depth[bin + 1] : current;
-            const value = current * 0.92 + (previous + next) * 0.04;
+            const value = current * (1 - 2 * SNOW_DIFFUSE) + (previous + next) * SNOW_DIFFUSE;
             previous = current;
-            depth[bin] = value > 0.08 ? value : 0;
-            if (depth[bin] > 0.08) count += 1;
+            depth[bin] = value;
+            if (value > 0.08) count += 1;
           }
           surface.snowBins = count;
         }

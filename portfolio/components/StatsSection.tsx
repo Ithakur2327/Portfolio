@@ -500,6 +500,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
           >
             {gridContent}
           </div>
+          <SlideIndicator />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 3, marginTop: 8, flexShrink: 0 }}>
             <span style={{ fontSize: 9, color: "var(--text-muted)", fontFamily: MONO, marginRight: 3 }}>Less</span>
             {[0,1,2,3,4,5,6,7].map(l => <div key={l} className={`lc-cell lc-cell-${l}`} style={{ width: 10, height: 10, borderRadius: 2 }} />)}
@@ -722,6 +723,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
           >
             {ghGrid}
           </div>
+          <SlideIndicator />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 8, flexShrink: 0 }}>
             <span style={{ fontSize: 9, color: "var(--text-muted)", fontFamily: MONO }}>{isLive ? "Contribution activity" : "preview"}</span>
             <div style={{ display: "flex", alignItems: "center", gap: 3, marginLeft: "auto" }}>
@@ -736,143 +738,66 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
   );
 }
 
-function HeatmapPaletteButton({
-  isDark, activeKey, onSelect,
-}: {
+function HeatmapPaletteDot({ isDark, activeKey, onSelect }: {
   isDark: boolean;
   activeKey: PaletteKey;
   onSelect: (key: PaletteKey) => void;
 }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [popped, setPopped] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const active = HEAT_PALETTES[activeKey];
-  const levels = isDark ? active.dark : active.light;
+  const next = HEAT_PALETTE_ORDER[(HEAT_PALETTE_ORDER.indexOf(activeKey) + 1) % HEAT_PALETTE_ORDER.length];
+  return (
+    <button
+      type="button"
+      className="heat-dot"
+      onClick={() => onSelect(next)}
+      aria-label={`Heatmap colours: ${active.label}. Click for ${HEAT_PALETTES[next].label}`}
+      title={`${isDark ? "Dark" : "Light"} heatmap: ${active.label}`}
+      style={{ background: active.swatch }}
+    />
+  );
+}
+
+function SlideIndicator() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) { setPopped(true); obs.disconnect(); }
-      },
-      { threshold: 0.4, rootMargin: "0px 0px -40px 0px" }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    const scroller = track?.previousElementSibling;
+    if (!track || !thumb || !(scroller instanceof HTMLElement)) return;
+    const update = () => {
+      const overflow = scroller.scrollWidth - scroller.clientWidth;
+      track.dataset.visible = overflow > 1 ? "true" : "false";
+      const width = Math.max(28, track.clientWidth * (scroller.clientWidth / Math.max(1, scroller.scrollWidth)));
+      const travel = Math.max(0, track.clientWidth - width);
+      const left = overflow > 1 ? (scroller.scrollLeft / overflow) * travel : 0;
+      thumb.style.width = `${width}px`;
+      thumb.style.transform = `translateX(${left}px)`;
+    };
+    update();
+    const frame = requestAnimationFrame(update);
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    const mutations = new MutationObserver(update);
+    mutations.observe(scroller, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+      mutations.disconnect();
+    };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const dismiss = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", dismiss);
-    window.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", dismiss);
-      window.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-
   return (
-    <div ref={wrapRef} style={{ position: "relative", display: "inline-flex" }}>
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={`Change heatmap colours (editing ${isDark ? "dark" : "light"} theme)`}
-        title={`Heatmap colours — editing ${isDark ? "dark" : "light"} theme`}
-        className="heat-swatch-btn"
-        style={{
-          width: 26, height: 26, padding: 0, cursor: "pointer", flexShrink: 0,
-          borderRadius: 9,
-          border: "1px solid var(--border)",
-          background: `conic-gradient(from 45deg, ${levels[6]} 0 25%, ${levels[4]} 25% 50%, ${levels[2]} 50% 75%, ${levels[0]} 75% 100%)`,
-          boxShadow: open
-            ? `0 0 0 3px color-mix(in srgb, ${active.swatch} 35%, transparent), 0 6px 14px -6px ${active.swatch}`
-            : "0 2px 6px -3px rgba(0, 0, 0, 0.45)",
-          opacity: popped ? 1 : 0,
-          transform: !popped ? "scale(0.4) rotate(-90deg)" : hovered || open ? "rotate(90deg) scale(1.08)" : "rotate(0deg) scale(1)",
-          transition: "transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease, box-shadow 0.2s ease",
-        }}
-      />
-
-      {open && (
-        <div
-          className="heat-palette-pop"
-          style={{
-            position: "absolute", top: "calc(100% + 10px)", left: 0, zIndex: 40,
-            background: "var(--bg-card)", border: "1px solid var(--border)",
-            borderRadius: 12, padding: 10, minWidth: 176,
-            boxShadow: "0 12px 28px rgba(0,0,0,0.28)",
-          }}
-        >
-          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", fontFamily: MONO, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
-            Editing {isDark ? "dark" : "light"} theme
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {HEAT_PALETTE_ORDER.map(key => {
-              const p = HEAT_PALETTES[key];
-              const selected = key === activeKey;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => { onSelect(key); setOpen(false); }}
-                  className="heat-palette-option"
-                  style={{
-                    display: "flex", alignItems: "center", gap: 8,
-                    padding: "6px 8px", borderRadius: 8, border: "1px solid transparent",
-                    background: selected ? "var(--bg-secondary)" : "transparent",
-                    cursor: "pointer", width: "100%", textAlign: "left",
-                  }}
-                >
-                  <span style={{ display: "flex", gap: 2, flexShrink: 0 }}>
-                    {p[isDark ? "dark" : "light"].map((c, i) => (
-                      <span key={i} style={{ width: 9, height: 9, borderRadius: 2, background: c, transition: "background-color 0.24s cubic-bezier(0.2,0.8,0.2,1)" }} />
-                    ))}
-                  </span>
-                  <span style={{ flex: 1, fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)", fontFamily: SF }}>
-                    {p.label}
-                  </span>
-                  {selected && (
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={p.swatch} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+    <div ref={trackRef} className="slide-track" aria-hidden="true">
+      <span ref={thumbRef} className="slide-thumb" />
     </div>
   );
 }
 
 export function StatsSection() {
-  const panelsRef = useRef<HTMLDivElement>(null);
-  const [slide, setSlide] = useState(0);
-  useEffect(() => {
-    const root = panelsRef.current;
-    if (!root) return;
-    const cards = Array.from(root.children) as HTMLElement[];
-    const ratios = cards.map(() => 0);
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        ratios[cards.indexOf(entry.target as HTMLElement)] = entry.intersectionRatio;
-      });
-      setSlide(ratios.indexOf(Math.max(...ratios)));
-    }, { root, threshold: [0, 0.25, 0.5, 0.75, 1] });
-    cards.forEach(card => observer.observe(card));
-    return () => observer.disconnect();
-  }, []);
   const { ref: statsRef, revealClass } = useReveal(0.15);
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -1016,7 +941,7 @@ export function StatsSection() {
 
         .about-panels {
           display: grid;
-          gap: 18px;
+          gap: 14px;
           align-items: stretch;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           position: relative;
@@ -1051,13 +976,19 @@ export function StatsSection() {
         .stat-card-3d ::-webkit-scrollbar-track { background: transparent; }
         .stat-card-3d ::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(10,186,181,0.45); }
         .heatmap-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .heat-dot {
+          width: 12px; height: 12px; margin-left: 12px; padding: 0; flex-shrink: 0; cursor: pointer;
+          border: 2px solid var(--bg-base); border-radius: 50%; box-shadow: 0 0 0 1px var(--border);
+          transition: transform 0.2s ease;
+        }
+        .heat-dot:hover, .heat-dot:focus-visible { transform: scale(1.25); outline: none; }
+        .slide-track { position: relative; height: 4px; margin-top: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+        .slide-track[data-visible="false"] { display: none; }
+        .slide-thumb { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: #0abab5; will-change: transform; }
         .stat-card-3d .heatmap-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .lc-header-stats, .lc-header-stats-chips { flex-wrap: wrap !important; }
         .lc-header-stats { row-gap: 8px !important; }
         .lc-emh-box { flex-wrap: wrap !important; row-gap: 4px !important; }
-        .panel-dots { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
-        .panel-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--border); cursor: pointer; transition: width 0.25s ease, background-color 0.25s ease; }
-        .panel-dot[data-active] { width: 22px; background: #0abab5; }
         ${mq.mobile} {
           .about-panels { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
           .about-panels::-webkit-scrollbar { display: none; }
@@ -1066,10 +997,9 @@ export function StatsSection() {
       `}</style>
 
       <section id="stats" ref={statsRef} className={revealClass}>
-          <SectionHeader id="stats" title="Stats" adornment={<HeatmapPaletteButton isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} inset={22} insetMobile={8} />
+          <SectionHeader id="stats" title="Stats" dot={<HeatmapPaletteDot isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} inset={22} insetMobile={8} />
           <div className="about-content">
             <div
-              ref={panelsRef}
               className="about-panels"
               style={{
                 paddingBottom: 0,
@@ -1082,23 +1012,6 @@ export function StatsSection() {
               <div className="stat-card-3d">
                 <LeetCodeStats username="IThakur09" />
               </div>
-            </div>
-            <div className="panel-dots" role="tablist" aria-label="Stats slides">
-              {["GitHub", "LeetCode"].map((name, index) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="tab"
-                  aria-selected={slide === index}
-                  aria-label={`Show ${name}`}
-                  className="panel-dot"
-                  data-active={slide === index ? "" : undefined}
-                  onClick={() => {
-                    const card = panelsRef.current?.children[index] as HTMLElement | undefined;
-                    card?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-                  }}
-                />
-              ))}
             </div>
           </div>
       </section>

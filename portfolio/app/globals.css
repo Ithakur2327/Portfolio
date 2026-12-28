@@ -189,7 +189,7 @@ a, button, [role="button"] {
 }
 
 :root {
-  --content-width: 850px;
+  --content-width: 820px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
@@ -1004,4 +1004,13 @@ html {
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-perf="low"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf="low"] .sections-panel {
+  box-shadow: none;
 }

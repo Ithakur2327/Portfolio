@@ -14,19 +14,12 @@ export interface TimelineEntry {
   content: React.ReactNode;
 }
 
-function Marker({ target, current, kind }: { target: React.RefObject<HTMLElement | null>; current?: boolean; kind?: string }) {
-  const scrollYProgress = useScrollProgress(target as React.RefObject<HTMLElement | null>, ["start 0.78", "start 0.55"]);
-  const on = useTransform(scrollYProgress, [0, 1], [0, 1]);
+function Marker({ current, kind }: { current?: boolean; kind?: string }) {
   return (
-    <span className="tl-marker" aria-hidden="true">
-      <motion.span className="tl-marker-tile" style={{ opacity: on, scale: on }}>
+    <span className="tl-marker" aria-hidden="true" data-kind={kind}>
+      <span className="tl-marker-tile">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          {kind === "Internship" ? (
-            <>
-              <path d="M22 10 12 5 2 10l10 5 10-5z" />
-              <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
-            </>
-          ) : kind === "Freelance" ? (
+          {kind === "Freelance" ? (
             <>
               <rect x="3" y="4" width="18" height="12" rx="2" />
               <path d="M2 20h20" />
@@ -38,7 +31,7 @@ function Marker({ target, current, kind }: { target: React.RefObject<HTMLElement
             </>
           )}
         </svg>
-      </motion.span>
+      </span>
       {current && <span className="tl-marker-pulse" />}
     </span>
   );
@@ -53,7 +46,7 @@ function Entry({ entry }: { entry: TimelineEntry }) {
         {entry.sublabel && <span className="tl-date-sub">{entry.sublabel}</span>}
       </div>
       <div className="tl-rail-cell">
-        <Marker target={ref} current={entry.current} kind={entry.kind} />
+        <Marker current={entry.current} kind={entry.kind} />
       </div>
       <div className="tl-body">{entry.content}</div>
     </div>
@@ -105,6 +98,15 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
         .tl-marker-pulse {
           position: absolute; inset: 0; border-radius: 8px; border: 1px solid rgba(0, 216, 255, 0.6);
           animation: tl-pulse 2.4s ease-out infinite;
+        }
+        .tl-marker[data-kind="Internship"] .tl-marker-tile {
+          color: #f5a524; border-color: rgba(245, 165, 36, 0.55);
+          background: linear-gradient(160deg, rgba(245, 165, 36, 0.2), rgba(245, 165, 36, 0.05)), var(--bg-card);
+          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -10px rgba(245, 165, 36, 0.7);
+        }
+        html.light .tl-marker[data-kind="Internship"] .tl-marker-tile {
+          color: #b86a00; border-color: rgba(245, 165, 36, 0.7);
+          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -12px rgba(245, 165, 36, 0.7);
         }
         @keyframes tl-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }
 

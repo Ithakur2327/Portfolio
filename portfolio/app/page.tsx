@@ -1,3 +1,4 @@
+import { PerfTier } from "@/components/PerfTier";
 import dynamic from "next/dynamic";
 import { HeroSection }     from "@/components/HeroSection";
 import { SparklesBridge }  from "@/components/SparklesBridge";
@@ -8,9 +9,6 @@ import { ExperienceSection } from "@/components/ExperienceSection";
 import { Panel3D } from "@/components/Panel3D";
 import { getAvatarVersion }  from "@/lib/avatar";
 
-// Everything below the first screens is code-split: still server-rendered (so the
-// HTML is complete and SEO is unchanged) but its JavaScript is downloaded and
-// hydrated as separate, smaller tasks instead of one big block at startup.
 const StatsSection          = dynamic(() => import("@/components/StatsSection").then(m => m.StatsSection));
 const SkillsSection         = dynamic(() => import("@/components/SkillsSection").then(m => m.SkillsSection));
 const ProjectsSection       = dynamic(() => import("@/components/ProjectsSection").then(m => m.ProjectsSection));
@@ -25,6 +23,7 @@ export default function Home() {
   return (
     <>
       <main style={{ paddingTop: "calc(var(--nav-h) + env(safe-area-inset-top, 0px))" }}>
+        <PerfTier />
         <SparklesBridge />
         <div className="page-wrapper">
           {/* The hero is used exactly as it is; it takes no children. */}
