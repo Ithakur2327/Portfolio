@@ -157,6 +157,7 @@ export function Snowfall() {
     let previousPointerY = -Infinity;
     let previousPointerTime = 0;
     let scrollPauseUntil = 0;
+    let lastScrollShed = -1000;
     let previousWindowScrollX = window.scrollX;
     let previousWindowScrollY = window.scrollY;
     let surfacesDirty = true;
@@ -409,7 +410,7 @@ export function Snowfall() {
       for (const surface of surfaces) {
         for (let bin = 0; bin < surface.depth.length; bin += 1) {
           const depth = surface.depth[bin];
-          if (depth <= 0.08) continue;
+          if (depth <= 0.08 || Math.random() > 0.55) continue;
           const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
           if (!isSurfacePointAllowed(surface, x)) continue;
           surface.depth[bin] = 0;
@@ -596,7 +597,10 @@ export function Snowfall() {
 
     const handleScroll = (event: Event) => {
       const now = performance.now();
-      if (now >= scrollPauseUntil) scrollBurst = true;
+      if (now - lastScrollShed > 90) {
+        scrollBurst = true;
+        lastScrollShed = now;
+      }
       scrollPauseUntil = now + 180;
 
       const target = event.target;

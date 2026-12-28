@@ -81,12 +81,12 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
           left: calc(var(--tl-date) + 6px + var(--tl-rail) / 2 - 1px);
           width: 2px; pointer-events: none;
         }
-        .tl-track { background: rgba(0, 216, 255, 0.22); }
-        .tl-fill { background: #00d8ff; transform-origin: top; will-change: transform; }
+        .tl-track { background: rgba(30, 58, 138, 0.5); }
+        .tl-fill { background: #1e3a8a; transform-origin: top; will-change: transform; }
 
         .tl-marker { position: relative; width: 24px; height: 24px; display: block; z-index: 1; }
         .tl-marker-tile {
-          position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; color: #00d8ff;
+          position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; color: #d4af37;
           background: linear-gradient(160deg, rgba(0, 216, 255, 0.18), rgba(10, 186, 181, 0.06)), var(--bg-card);
           border: 1px solid rgba(0, 216, 255, 0.5);
           box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -10px rgba(0, 216, 255, 0.7);
@@ -100,13 +100,13 @@ export function Timeline({ data }: { data: TimelineEntry[] }) {
           animation: tl-pulse 2.4s ease-out infinite;
         }
         .tl-marker[data-kind="Internship"] .tl-marker-tile {
-          color: #f5a524; border-color: rgba(245, 165, 36, 0.55);
-          background: linear-gradient(160deg, rgba(245, 165, 36, 0.2), rgba(245, 165, 36, 0.05)), var(--bg-card);
-          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -10px rgba(245, 165, 36, 0.7);
+          color: #0abab5; border-color: rgba(10, 186, 181, 0.55);
+          background: linear-gradient(160deg, rgba(10, 186, 181, 0.2), rgba(10, 186, 181, 0.05)), var(--bg-card);
+          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -10px rgba(10, 186, 181, 0.7);
         }
         html.light .tl-marker[data-kind="Internship"] .tl-marker-tile {
-          color: #b86a00; border-color: rgba(245, 165, 36, 0.7);
-          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -12px rgba(245, 165, 36, 0.7);
+          color: #067a76; border-color: rgba(10, 186, 181, 0.7);
+          box-shadow: 0 0 0 4px var(--bg-base), 0 8px 18px -12px rgba(10, 186, 181, 0.7);
         }
         @keyframes tl-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }
 

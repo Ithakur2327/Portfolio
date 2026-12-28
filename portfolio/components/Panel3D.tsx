@@ -73,7 +73,7 @@ export function Panel3D({ children, variant = "slab", tilt = true, className, st
 
     const apply = () => {
       frame = 0;
-      body.style.transform = `perspective(${persp}px) rotateX(${(-ny * maxX).toFixed(3)}deg) rotateY(${(nx * maxY).toFixed(3)}deg)`;
+      if (!document.body.classList.contains("modal-open")) body.style.transform = `perspective(${persp}px) rotateX(${(-ny * maxX).toFixed(3)}deg) rotateY(${(nx * maxY).toFixed(3)}deg)`;
       if (gloss && rect) gloss.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
     };
 

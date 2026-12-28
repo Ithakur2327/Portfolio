@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { motion, useMotionValue, useSpring, useTransform, animate, useScroll } from "motion/react";
+import { motion, useMotionValue, useSpring, useTransform, animate } from "motion/react";
 import { useTheme } from "./ThemeProvider";
 import { SOCIAL_LINKS } from "./ui/SocialRow";
 import { useReveal } from "./useReveal";
@@ -307,8 +307,22 @@ function ArrowIcon() {
 
 export function FooterLogotype() {
   const ref = React.useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.8"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["100%", "0%"]);
+  const [revealed, setRevealed] = React.useState(false);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRevealed(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <>
@@ -357,7 +371,7 @@ export function FooterLogotype() {
       <div ref={ref} className="ft-band-wrap">
         <div className="ft-band">
           <div className="ft-band-inner">
-            <motion.div style={{ y }}>
+            <motion.div initial={{ y: "100%" }} animate={{ y: revealed ? "0%" : "100%" }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
               <FluidGradientText text="IThakur.Dev" />
             </motion.div>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useInView, type MotionStyle } from "motion/react";
 import Image from "next/image";
@@ -10,41 +10,16 @@ import { useTheme } from "./ThemeProvider";
 
 const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif";
 const PANEL_MAX_W = 960;
-const CLOSE_FALLBACK_MS = 420;
-const MORPH_MS = 560;
-const MORPH_CLOSE_MS = 380;
-const MORPH_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const DESKTOP_QUERY = "(hover: hover) and (pointer: fine) and (min-width: 1024px)";
 const FRAME_SPRING = { type: "spring" as const, stiffness: 115, damping: 24, mass: 1 };
 const TILT_TWEEN = { type: "tween" as const, duration: 1.05, ease: [0.16, 1, 0.3, 1] as const };
-const HOVER_SPRING = { type: "spring" as const, stiffness: 260, damping: 22 };
-const TAP_SPRING = { type: "spring" as const, stiffness: 400, damping: 25 };
+const OPEN_MS = 520;
+const CLOSE_MS = 380;
+const OPEN_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const CLOSE_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
+const DESKTOP_CLOSE_SAFETY_MS = 900;
 
-export type Frame = { left: number; top: number; width: number; height: number };
-export type Origin = { x: number; y: number; scale: number; frame: Frame | null };
-
-function originOf(rect: DOMRect): { x: number; y: number; scale: number } {
-  const panelW = Math.min(PANEL_MAX_W, window.innerWidth - 48);
-  return {
-    x: rect.left + rect.width / 2 - window.innerWidth / 2,
-    y: rect.top + rect.height / 2 - window.innerHeight / 2,
-    scale: Math.min(1, Math.max(0.2, rect.width / panelW)),
-  };
-}
-
-function toFrame(rect: DOMRect): Frame {
-  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-}
-
-function cardFrameOf(name: string): DOMRect | null {
-  const card = Array.from(document.querySelectorAll<HTMLElement>("[data-pj-card]")).find(el => el.dataset.pjCard === name);
-  const frame = card?.querySelector<HTMLElement>(".pc-frame");
-  return frame ? frame.getBoundingClientRect() : null;
-}
-
-function isInView(rect: DOMRect) {
-  return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-}
+export type Rect = { left: number; top: number; width: number; height: number };
 
 export function useDesktopPointer() {
   const [desktop, setDesktop] = useState(false);
@@ -56,6 +31,76 @@ export function useDesktopPointer() {
     return () => query.removeEventListener("change", sync);
   }, []);
   return desktop;
+}
+
+function rectOf(el: HTMLElement): Rect {
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+}
+
+function cardRectByName(name: string): Rect | null {
+  const card = Array.from(document.querySelectorAll<HTMLElement>("[data-pj-card]")).find(el => el.dataset.pjCard === name);
+  if (!card) return null;
+  const rect = rectOf(card);
+  return rect.width > 0 ? rect : null;
+}
+
+function isOnScreen(rect: Rect) {
+  return rect.top + rect.height > 0 && rect.top < window.innerHeight;
+}
+
+function lockPage() {
+  const html = document.documentElement;
+  const body = document.body;
+  const previousOverflow = html.style.overflow;
+  const cat = document.getElementById("oneko");
+  const previousCat = cat?.style.display ?? "";
+  html.style.overflow = "hidden";
+  body.classList.add("modal-open");
+  if (cat) cat.style.display = "none";
+  return () => {
+    html.style.overflow = previousOverflow;
+    body.classList.remove("modal-open");
+    if (cat) cat.style.display = previousCat;
+  };
+}
+
+function ProjectChips({ tags, isDark }: { tags: string[]; isDark: boolean }) {
+  return (
+    <div className="pj-tags">
+      {tags.map(tag => {
+        const tech = TECH_MAP[tag];
+        return (
+          <span key={tag} className="pj-tag">
+            {tech && <img src={techLogoSrc(tech, isDark)} alt="" width={14} height={14} decoding="async" />}
+            {tag}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProjectFeatures({ features }: { features: string[] }) {
+  return (
+    <ul className="pj-features">
+      {features.map((feature, i) => (
+        <li key={i}>
+          <span className="pj-bullet" aria-hidden="true" />
+          <span>{feature}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
 }
 
 function techLogoSrc(tech: { logo: string; logoLight?: string }, isDark: boolean) {
@@ -74,15 +119,16 @@ const ExpandIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-export const ProjectCard = memo(function ProjectCard({ proj, index, visible, onOpen, imageSizes }: {
+export const ProjectCard = memo(function ProjectCard({ proj, index, visible, openName, onOpen, imageSizes }: {
   proj: Project;
   index: number;
   visible: boolean;
-  onOpen: (index: number, origin: Origin | null) => void;
+  openName: string | null;
+  onOpen: (index: number, source: Rect | null) => void;
   imageSizes?: string;
 }) {
-  const frameRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const inView = useInView(frameRef, { amount: 0.6 });
   const [hovered, setHovered] = useState(false);
   const [fine, setFine] = useState(false);
@@ -92,11 +138,9 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, onO
   }, []);
 
   const shown = fine ? hovered : inView;
-
   const open = () => {
-    const card = cardRef.current?.getBoundingClientRect();
-    const frame = frameRef.current?.getBoundingClientRect();
-    onOpen(index, card ? { ...originOf(card), frame: frame ? toFrame(frame) : null } : null);
+    const el = cardRef.current;
+    onOpen(index, el ? rectOf(el) : null);
   };
 
   return (
@@ -108,7 +152,9 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, onO
     >
       <motion.div
         ref={cardRef}
+        layoutId={`card-${proj.name}`}
         data-pj-card={proj.name}
+        aria-expanded={openName === proj.name}
         className="pc-card"
         role="button"
         tabIndex={0}
@@ -122,10 +168,8 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, onO
         }}
         onHoverStart={() => setHovered(true)}
         onHoverEnd={() => setHovered(false)}
-        whileHover={fine ? { scale: 1.02, transition: HOVER_SPRING } : undefined}
-        whileTap={{ scale: 0.98, transition: TAP_SPRING }}
       >
-        <div ref={frameRef} className="pc-frame">
+        <motion.div ref={frameRef} layoutId={`image-${proj.name}`} className="pc-frame">
           <motion.div
             initial={false}
             animate={shown ? { scale: 1, y: 0 } : { scale: 0.8, y: "10%" }}
@@ -148,11 +192,13 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, onO
               />
             </motion.div>
           </motion.div>
-        </div>
+        </motion.div>
 
         <div className="pc-body">
           <div className="pc-head">
-            <span className="pc-title">{proj.name}</span>
+            <motion.span layoutId={`title-${proj.name}`} className="pc-title">
+              {proj.name}
+            </motion.span>
             <div className="pc-actions" onClick={event => event.stopPropagation()}>
               <a href={proj.github} target="_blank" rel="noreferrer" className="pc-btn" aria-label={`${proj.name} on GitHub`} title="GitHub">
                 <GithubIcon size={16} />
@@ -162,252 +208,254 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, onO
               </button>
             </div>
           </div>
-          <p className="pc-desc">{proj.description}</p>
+          <motion.p layoutId={`description-${proj.name}`} className="pc-desc">
+            {proj.description}
+          </motion.p>
         </div>
       </motion.div>
     </motion.div>
   );
 });
 
-export function ProjectModal({ proj, origin, onClose, desktop }: {
-  proj: Project;
-  origin: Origin | null;
-  onClose: () => void;
-  desktop: boolean;
-}) {
+export function DesktopProjectModal({ proj, onClose, onExited }: { proj: Project; onClose: () => void; onExited: () => void }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const [mobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
-  const [closing, setClosing] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const mediaRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const descRef = useRef<HTMLParagraphElement>(null);
-  const finishedRef = useRef(false);
-
-  const finish = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    onClose();
-  }, [onClose]);
-
-  const requestClose = useCallback(() => {
-    if (!desktop) {
-      setClosing(true);
-      return;
-    }
-    if (finishedRef.current) return;
-    const media = mediaRef.current;
-    const panel = panelRef.current;
-    const overlay = overlayRef.current;
-    if (!media || !panel || !overlay) {
-      finish();
-      return;
-    }
-    const from = media.getBoundingClientRect();
-    const to = cardFrameOf(proj.name);
-    if (to && isInView(to)) {
-      media.animate(
-        [
-          { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: "0 0", borderRadius: "14px" },
-          {
-            transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`,
-            transformOrigin: "0 0",
-            borderRadius: "16px",
-          },
-        ],
-        { duration: MORPH_CLOSE_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
-      );
-    }
-    panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MORPH_CLOSE_MS, easing: "ease-in", fill: "forwards" });
-    overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MORPH_CLOSE_MS, easing: "ease-in", fill: "forwards" });
-    window.setTimeout(finish, MORPH_CLOSE_MS);
-  }, [desktop, finish, proj.name]);
-
-  useLayoutEffect(() => {
-    if (!desktop) return;
-    const media = mediaRef.current;
-    const panel = panelRef.current;
-    const overlay = overlayRef.current;
-    if (!media || !panel || !overlay) return;
-    overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
-    panel.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
-    const fromFrame = origin?.frame;
-    if (fromFrame) {
-      const to = media.getBoundingClientRect();
-      media.animate(
-        [
-          {
-            transform: `translate(${fromFrame.left - to.left}px, ${fromFrame.top - to.top}px) scale(${fromFrame.width / to.width}, ${fromFrame.height / to.height})`,
-            transformOrigin: "0 0",
-            borderRadius: "16px",
-          },
-          { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: "0 0", borderRadius: "14px" },
-        ],
-        { duration: MORPH_MS, easing: MORPH_EASE },
-      );
-    }
-    titleRef.current?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0px)" }], { duration: 420, delay: 90, easing: MORPH_EASE, fill: "backwards" });
-    descRef.current?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "translateY(0px)" }], { duration: 420, delay: 140, easing: MORPH_EASE, fill: "backwards" });
-  }, [desktop, origin]);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const closingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const onExitedRef = useRef(onExited);
+  const unlockRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const previousOverflow = html.style.overflow;
-    const cat = document.getElementById("oneko");
-    const previousCat = cat?.style.display ?? "";
-    html.style.overflow = "hidden";
-    body.classList.add("modal-open");
-    if (cat) cat.style.display = "none";
+    onCloseRef.current = onClose;
+    onExitedRef.current = onExited;
+  }, [onClose, onExited]);
+
+  useEffect(() => {
+    const unlock = lockPage();
+    unlockRef.current = unlock;
+    return unlock;
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    onCloseRef.current();
+    window.setTimeout(() => {
+      if (wrapRef.current) wrapRef.current.style.display = "none";
+      if (overlayRef.current) overlayRef.current.style.display = "none";
+      unlockRef.current();
+      onExitedRef.current();
+    }, CLOSE_MS + DESKTOP_CLOSE_SAFETY_MS);
+  }, []);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", onKey);
     const focus = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
     return () => {
-      html.style.overflow = previousOverflow;
-      body.classList.remove("modal-open");
-      if (cat) cat.style.display = previousCat;
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(focus);
     };
   }, [requestClose]);
 
-  useEffect(() => {
-    if (!closing) return;
-    const fallback = window.setTimeout(onClose, CLOSE_FALLBACK_MS);
-    return () => window.clearTimeout(fallback);
-  }, [closing, onClose]);
-
-  const state = closing ? "closing" : "open";
-  const vars = (origin
-    ? { "--ox": `${origin.x}px`, "--oy": `${origin.y}px`, "--os": `${origin.scale}` }
-    : { "--ox": "0px", "--oy": "18px", "--os": "0.94" }) as CSSProperties;
-
-  const chips = proj.tags.map(tag => {
-    const tech = TECH_MAP[tag];
-    return (
-      <span key={tag} className="pj-tag">
-        {tech && <img src={techLogoSrc(tech, isDark)} alt="" width={14} height={14} decoding="async" />}
-        {tag}
-      </span>
-    );
-  });
-
-  const media = (
-    <div ref={mediaRef} className="pj-media">
-      <Image
-        src={proj.img}
-        alt={proj.name}
-        fill
-        sizes="(max-width: 767px) 100vw, 440px"
-        unoptimized={proj.img.endsWith(".svg")}
-        className="pj-img"
-      />
-    </div>
-  );
-  const title = desktop ? (
-    <h2 ref={titleRef} className="pj-title">{proj.name}</h2>
-  ) : (
-    <h2 className="pj-title">{proj.name}</h2>
-  );
-  const description = desktop ? (
-    <p ref={descRef} className="pj-desc">{proj.description}</p>
-  ) : (
-    <p className="pj-desc">{proj.description}</p>
-  );
-  const stack = (
-    <div className="pj-stack">
-      <span className="pj-label">Stack</span>
-      <div className="pj-tags">{chips}</div>
-    </div>
-  );
-  const features = proj.features.length > 0 ? (
-    <div className="pj-stack">
-      <span className="pj-label">Features</span>
-      <ul className="pj-features">
-        {proj.features.map((feature, i) => (
-          <li key={i}>
-            <span className="pj-bullet" aria-hidden="true" />
-            <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  ) : null;
-  const github = (
-    <a href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
-      <GithubIcon size={16} />
-      <span>View on GitHub</span>
-    </a>
-  );
-  const head = (
-    <div className="pj-head">
-      {title}
-      <button ref={closeRef} type="button" onClick={requestClose} aria-label="Close" className="pj-icon-btn">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
-      </button>
-    </div>
-  );
-  const meta = <span className="pj-meta">Created: {proj.year}</span>;
-  const label = `${proj.name} project details`;
-
-  if (desktop) {
-    return createPortal(
-      <>
-        <div ref={overlayRef} className="pj-overlay" onClick={requestClose} />
-        <div className="pj-wrap">
-          <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} className="pj-panel pj-panel--morph">
-            <div className="pj-left">
-              {media}
-              {stack}
-              {github}
-            </div>
-            <div className="pj-right">
-              {head}
-              {description}
-              {meta}
-              {features}
-            </div>
-          </div>
-        </div>
-      </>,
-      document.body,
-    );
-  }
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.25, delay: 0.12 } };
 
   return createPortal(
     <>
-      <div className="pj-overlay pj-overlay--css" data-state={state} onClick={requestClose} />
-      <div className="pj-wrap">
-        <div
+      <motion.div
+        ref={overlayRef}
+        className="pj-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.3 }}
+        onClick={requestClose}
+      />
+      <div ref={wrapRef} className="pj-wrap">
+        <motion.div
+          layoutId={`card-${proj.name}`}
           role="dialog"
           aria-modal="true"
-          aria-label={label}
-          className={mobile ? "pj-panel pj-panel--sheet" : "pj-panel pj-panel--zoom"}
-          data-state={state}
-          style={vars}
-          onAnimationEnd={(event: AnimationEvent<HTMLDivElement>) => {
-            if (closing && event.target === event.currentTarget) onClose();
-          }}
+          aria-label={`${proj.name} project details`}
+          className="pj-panel pj-panel--morph"
+          exit={{ opacity: 0, transition: { duration: 0.2, ease: "easeOut" } }}
         >
           <div className="pj-left">
-            {media}
-            {github}
+            <motion.div layoutId={`image-${proj.name}`} className="pj-media">
+              <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
+            </motion.div>
+            <motion.div layout {...fade} className="pj-stack">
+              <span className="pj-label">Stack</span>
+              <ProjectChips tags={proj.tags} isDark={isDark} />
+            </motion.div>
+            <motion.a layout {...fade} href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
+              <GithubIcon size={16} />
+              <span>View on GitHub</span>
+            </motion.a>
           </div>
           <div className="pj-right">
-            {head}
+            <div className="pj-head">
+              <motion.h2 layoutId={`title-${proj.name}`} className="pj-title">
+                {proj.name}
+              </motion.h2>
+              <button ref={closeRef} type="button" onClick={requestClose} aria-label="Close" className="pj-icon-btn">
+                <CloseIcon />
+              </button>
+            </div>
+            <motion.p layoutId={`description-${proj.name}`} className="pj-desc">
+              {proj.description}
+            </motion.p>
+            <motion.span layout {...fade} className="pj-meta">
+              Created: {proj.year}
+            </motion.span>
+            {proj.features.length > 0 && (
+              <motion.div layout {...fade} className="pj-stack">
+                <span className="pj-label">Features</span>
+                <ProjectFeatures features={proj.features} />
+              </motion.div>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </>,
+    document.body,
+  );
+}
+
+export function MobileProjectModal({ proj, source, onClose, onExited }: { proj: Project; source: Rect | null; onClose: () => void; onExited: () => void }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const closingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const onExitedRef = useRef(onExited);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    onExitedRef.current = onExited;
+  }, [onClose, onExited]);
+
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    const panel = panelRef.current;
+    if (!overlay || !panel) return;
+    overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+    panel.querySelectorAll<HTMLElement>(".pj-left, .pj-right").forEach(el => {
+      el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0px)" }], {
+        duration: 420,
+        delay: 140,
+        easing: OPEN_EASE,
+        fill: "backwards",
+      });
+    });
+    if (source) {
+      const to = panel.getBoundingClientRect();
+      panel.animate(
+        [
+          {
+            transform: `translate(${source.left - to.left}px, ${source.top - to.top}px) scale(${source.width / to.width}, ${source.height / to.height})`,
+            transformOrigin: "0 0",
+          },
+          { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: "0 0" },
+        ],
+        { duration: OPEN_MS, easing: OPEN_EASE },
+      );
+    } else {
+      panel.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "scale(1)" }], { duration: 360, easing: OPEN_EASE });
+    }
+  }, [source]);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    window.setTimeout(() => {
+      onCloseRef.current();
+      onExitedRef.current();
+    }, CLOSE_MS + 60);
+    const overlay = overlayRef.current;
+    const panel = panelRef.current;
+    if (!overlay || !panel) return;
+    overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE_MS, easing: "ease-in", fill: "forwards" });
+    panel.querySelectorAll<HTMLElement>(".pj-left, .pj-right").forEach(el => {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: "ease-in", fill: "forwards" });
+    });
+    const from = panel.getBoundingClientRect();
+    const target = cardRectByName(proj.name);
+    if (target && isOnScreen(target)) {
+      panel.animate(
+        [
+          { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: "0 0" },
+          {
+            transform: `translate(${target.left - from.left}px, ${target.top - from.top}px) scale(${target.width / from.width}, ${target.height / from.height})`,
+            transformOrigin: "0 0",
+          },
+        ],
+        { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
+      );
+    } else {
+      panel.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.96)" }], {
+        duration: CLOSE_MS,
+        easing: CLOSE_EASE,
+        fill: "forwards",
+      });
+    }
+  }, [proj.name]);
+
+  useEffect(() => {
+    const unlock = lockPage();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const focus = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKey);
+      window.clearTimeout(focus);
+    };
+  }, [requestClose]);
+
+  return createPortal(
+    <>
+      <div ref={overlayRef} className="pj-overlay" onClick={requestClose} />
+      <div className="pj-wrap">
+        <div ref={panelRef} role="dialog" aria-modal="true" aria-label={`${proj.name} project details`} className="pj-panel pj-panel--sheet">
+          <div className="pj-left">
+            <div className="pj-media">
+              <Image src={proj.img} alt={proj.name} fill sizes="100vw" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
+            </div>
+            <a href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
+              <GithubIcon size={16} />
+              <span>View on GitHub</span>
+            </a>
+          </div>
+          <div className="pj-right">
+            <div className="pj-head">
+              <h2 className="pj-title">{proj.name}</h2>
+              <button ref={closeRef} type="button" onClick={requestClose} aria-label="Close" className="pj-icon-btn">
+                <CloseIcon />
+              </button>
+            </div>
             <div className="pj-scroll">
-              {description}
-              {meta}
-              {stack}
-              {features}
+              <p className="pj-desc">{proj.description}</p>
+              <span className="pj-meta">Created: {proj.year}</span>
+              <div className="pj-stack">
+                <span className="pj-label">Stack</span>
+                <ProjectChips tags={proj.tags} isDark={isDark} />
+              </div>
+              {proj.features.length > 0 && (
+                <div className="pj-stack">
+                  <span className="pj-label">Features</span>
+                  <ProjectFeatures features={proj.features} />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -426,6 +474,7 @@ export function ProjectStyles() {
         background: #0e0f12; border: 1px solid #1d1f24;
       }
       .pc-card:focus-visible { border-color: var(--text-muted); }
+      .pc-card:hover { border-color: var(--text-muted); box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
       html.light .pc-card { background: #e9eaee; border-color: #d4d6dc; }
       .pc-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #121212; }
       html.light .pc-frame { background: rgba(0,0,0,0.05); }
@@ -446,18 +495,13 @@ export function ProjectStyles() {
 
       .pj-overlay { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,0.62); }
       html.light .pj-overlay { background: rgba(15,23,42,0.32); }
-      .pj-overlay--css { animation: pj-fade-in 0.3s ease both; }
-      .pj-overlay--css[data-state="closing"] { animation: pj-fade-out 0.3s ease both; }
       .pj-wrap { position: fixed; inset: 0; z-index: 9001; display: grid; place-items: center; padding: 16px; pointer-events: none; }
       .pj-panel {
         pointer-events: auto; position: relative; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
         width: min(${PANEL_MAX_W}px, 100%); max-height: min(88vh, 740px); border-radius: 20px; overflow: hidden;
         background: var(--bg-card); border: 1px solid var(--border); box-shadow: 0 24px 48px -28px rgba(0,0,0,0.55);
-        backface-visibility: hidden;
       }
       .pj-panel--morph .pj-left, .pj-panel--morph .pj-right { overflow-y: auto; min-height: 0; }
-      .pj-panel--zoom { animation: pj-zoom-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      .pj-panel--zoom[data-state="closing"] { animation: pj-zoom-out 0.32s cubic-bezier(0.4, 0, 1, 1) both; }
       .pj-left { display: flex; flex-direction: column; gap: 14px; padding: 16px; min-width: 0; min-height: 0; }
       .pj-media { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: #121212; border: 1px solid var(--border); }
       html.light .pj-media { background: rgba(0,0,0,0.05); }
@@ -485,27 +529,9 @@ export function ProjectStyles() {
       .pj-features li { display: flex; gap: 10px; align-items: baseline; font-family: ${SF}; font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
       .pj-bullet { width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; transform: translateY(-2px); }
 
-      @keyframes pj-fade-in { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes pj-fade-out { from { opacity: 1; } to { opacity: 0; } }
-      @keyframes pj-zoom-in {
-        from { opacity: 0.4; transform: translate3d(var(--ox), var(--oy), 0) scale(var(--os)); }
-        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-      }
-      @keyframes pj-zoom-out {
-        from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-        to { opacity: 0; transform: translate3d(var(--ox), var(--oy), 0) scale(var(--os)); }
-      }
-      @keyframes pj-sheet-in { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
-      @keyframes pj-sheet-out { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 100%, 0); } }
-
       @media (max-width: 767px) {
-        .pj-wrap { place-items: end stretch; padding: 0; }
-        .pj-panel {
-          display: flex; flex-direction: column; width: 100%; height: 92vh; height: 92dvh; max-height: 92vh; max-height: 92dvh;
-          border-radius: 20px 20px 0 0; border-left: none; border-right: none; border-bottom: none; box-shadow: none;
-        }
-        .pj-panel--sheet { animation: pj-sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .pj-panel--sheet[data-state="closing"] { animation: pj-sheet-out 0.3s cubic-bezier(0.4, 0, 1, 1) both; }
+        .pj-wrap { padding: 12px; }
+        .pj-panel { display: flex; flex-direction: column; width: 100%; max-height: 88dvh; }
         .pj-left { flex: 0 0 auto; padding: 12px 12px 10px; gap: 10px; }
         .pj-media { aspect-ratio: 16 / 9; max-height: 36vh; }
         .pj-right { flex: 1 1 auto; min-height: 0; padding: 12px 16px 0; overflow: hidden; }

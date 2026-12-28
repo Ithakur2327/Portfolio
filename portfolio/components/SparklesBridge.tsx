@@ -1,4 +1,10 @@
 "use client";
+function isLowEndDevice() {
+  if (typeof navigator === "undefined") return false;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  return cores <= 4 || memory <= 4;
+}
 import { useEffect, useRef } from "react";
 import { CloudShader } from "./CloudShader";
 
@@ -45,7 +51,7 @@ function Sparkles() {
     });
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, isLowEndDevice() ? 1 : 2);
       W = canvas.clientWidth;
       H = canvas.clientHeight;
       if (!W || !H) return;
@@ -62,16 +68,23 @@ function Sparkles() {
     let raf = 0;
     let inView = false;
 
-    const draw = () => {
+    let last = 0;
+    let nextStar = 2 + Math.random() * 3;
+    let stars: { x: number; y: number; vx: number; vy: number; len: number; life: number; span: number }[] = [];
+
+    const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
+      const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
+      last = time;
+      const k = dt * 60;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#0abab5";
+      ctx.fillStyle = "#ffffff";
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
-        d.phase += d.speed;
+        d.phase += d.speed * k;
         if (d.phase > Math.PI * 2) d.phase -= Math.PI * 2;
-        d.x += d.vx;
-        d.y += d.vy;
+        d.x += d.vx * k;
+        d.y += d.vy * k;
         if (d.x < -4) d.x = W + 4;
         if (d.x > W + 4) d.x = -4;
         if (d.y < -4) d.y = H + 4;
@@ -82,6 +95,53 @@ function Sparkles() {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      if (W > 0) {
+        nextStar -= dt;
+        if (nextStar <= 0) {
+          nextStar = 3.5 + Math.random() * 4.5;
+          const angle = 0.22 + Math.random() * 0.22;
+          const speed = 520 + Math.random() * 300;
+          stars.push({
+            x: -40 + Math.random() * W * 0.45,
+            y: -20 + Math.random() * H * 0.45,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            len: 140 + Math.random() * 100,
+            life: 0,
+            span: 1.3 + Math.random() * 0.5,
+          });
+        }
+        stars = stars.filter(st => st.life < st.span && st.x < W + 260 && st.y < H + 260);
+        for (const st of stars) {
+          st.x += st.vx * dt;
+          st.y += st.vy * dt;
+          st.life += dt;
+          const mag = Math.hypot(st.vx, st.vy);
+          const ux = st.vx / mag;
+          const uy = st.vy / mag;
+          const alpha = Math.max(0, Math.min(1, st.life / 0.25, (st.span - st.life) / 0.6));
+          const tx = st.x - ux * st.len;
+          const ty = st.y - uy * st.len;
+          const grad = ctx.createLinearGradient(tx, ty, st.x, st.y);
+          grad.addColorStop(0, "rgba(255,255,255,0)");
+          grad.addColorStop(0.7, `rgba(255,255,255,${(0.32 * alpha).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(255,255,255,${(0.95 * alpha).toFixed(3)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.2;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(st.x, st.y);
+          ctx.stroke();
+          const glow = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, 4);
+          glow.addColorStop(0, `rgba(255,255,255,${(0.9 * alpha).toFixed(3)})`);
+          glow.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     };
     const sync = () => {
       const run =
