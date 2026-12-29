@@ -17,7 +17,6 @@ const OPEN_MS = 520;
 const CLOSE_MS = 380;
 const OPEN_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const CLOSE_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
-const DESKTOP_CLOSE_SAFETY_MS = 900;
 
 export type Rect = { left: number; top: number; width: number; height: number };
 
@@ -49,7 +48,7 @@ function isOnScreen(rect: Rect) {
   return rect.top + rect.height > 0 && rect.top < window.innerHeight;
 }
 
-function lockPage() {
+export function lockPage() {
   const html = document.documentElement;
   const body = document.body;
   const previousOverflow = html.style.overflow;
@@ -119,11 +118,13 @@ const ExpandIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-export const ProjectCard = memo(function ProjectCard({ proj, index, visible, openName, onOpen, imageSizes }: {
+export const ProjectCard = memo(function ProjectCard({ proj, index, visible, openName, hidden, closing, onOpen, imageSizes }: {
   proj: Project;
   index: number;
   visible: boolean;
   openName: string | null;
+  hidden: boolean;
+  closing: boolean;
   onOpen: (index: number, source: Rect | null) => void;
   imageSizes?: string;
 }) {
@@ -137,8 +138,10 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
     setFine(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
   }, []);
 
-  const shown = fine ? hovered : inView;
+  const shown = openName === proj.name || (fine ? hovered : inView);
   const open = () => {
+    const slab = document.querySelector<HTMLElement>(".s3d__body");
+    if (slab) slab.style.transform = "none";
     const el = cardRef.current;
     onOpen(index, el ? rectOf(el) : null);
   };
@@ -146,8 +149,11 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
   return (
     <motion.div
       initial={false}
-      animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 20 }}
-      transition={{ delay: visible ? 0.055 * index : 0, type: "spring", stiffness: 190, damping: 30, mass: 0.9 }}
+      animate={{ opacity: visible && !hidden ? 1 : 0, y: visible ? 0 : 20 }}
+      transition={{
+        opacity: { duration: hidden ? 0 : 0.15 },
+        y: { delay: visible ? 0.055 * index : 0, type: "spring", stiffness: 190, damping: 30, mass: 0.9 },
+      }}
       style={{ position: "relative", width: "100%" } as MotionStyle}
     >
       <motion.div
@@ -199,7 +205,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
             <motion.span layoutId={`title-${proj.name}`} className="pc-title">
               {proj.name}
             </motion.span>
-            <div className="pc-actions" onClick={event => event.stopPropagation()}>
+            <div className="pc-actions" style={{ opacity: closing ? 0 : 1, transition: "opacity 0.2s ease" }} onClick={event => event.stopPropagation()}>
               <a href={proj.github} target="_blank" rel="noreferrer" className="pc-btn" aria-label={`${proj.name} on GitHub`} title="GitHub">
                 <GithubIcon size={16} />
               </a>
@@ -217,43 +223,23 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
   );
 });
 
-export function DesktopProjectModal({ proj, onClose, onExited }: { proj: Project; onClose: () => void; onExited: () => void }) {
+export function DesktopProjectPanel({ proj, closing, onClose }: {
+  proj: Project;
+  closing: boolean;
+  onClose: () => void;
+}) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
-  const onExitedRef = useRef(onExited);
-  const unlockRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     onCloseRef.current = onClose;
-    onExitedRef.current = onExited;
-  }, [onClose, onExited]);
-
-  useEffect(() => {
-    const unlock = lockPage();
-    unlockRef.current = unlock;
-    return unlock;
-  }, []);
-
-  const requestClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    onCloseRef.current();
-    window.setTimeout(() => {
-      if (wrapRef.current) wrapRef.current.style.display = "none";
-      if (overlayRef.current) overlayRef.current.style.display = "none";
-      unlockRef.current();
-      onExitedRef.current();
-    }, CLOSE_MS + DESKTOP_CLOSE_SAFETY_MS);
-  }, []);
+  }, [onClose]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
+      if (event.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     const focus = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
@@ -261,68 +247,67 @@ export function DesktopProjectModal({ proj, onClose, onExited }: { proj: Project
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(focus);
     };
-  }, [requestClose]);
+  }, []);
 
-  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.25, delay: 0.12 } };
+  const contentFade = {
+    initial: { opacity: 0 },
+    animate: { opacity: closing ? 0 : 1 },
+    transition: { duration: closing ? 0.12 : 0.25, delay: closing ? 0 : 0.12 },
+  };
 
   return createPortal(
-    <>
+    <div className="pj-wrap">
       <motion.div
-        ref={overlayRef}
-        className="pj-overlay"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3 }}
-        onClick={requestClose}
-      />
-      <div ref={wrapRef} className="pj-wrap">
-        <motion.div
-          layoutId={`card-${proj.name}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${proj.name} project details`}
-          className="pj-panel pj-panel--morph"
-          exit={{ opacity: 0, transition: { duration: 0.2, ease: "easeOut" } }}
-        >
-          <div className="pj-left">
-            <motion.div layoutId={`image-${proj.name}`} className="pj-media">
-              <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
-            </motion.div>
-            <motion.div layout {...fade} className="pj-stack">
-              <span className="pj-label">Stack</span>
-              <ProjectChips tags={proj.tags} isDark={isDark} />
-            </motion.div>
-            <motion.a layout {...fade} href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
-              <GithubIcon size={16} />
-              <span>View on GitHub</span>
-            </motion.a>
+        layoutId={`card-${proj.name}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${proj.name} project details`}
+        className={closing ? "pj-panel pj-panel--morph pj-panel--closing" : "pj-panel pj-panel--morph"}
+      >
+        <div className="pj-left">
+          <motion.div layoutId={`image-${proj.name}`} className="pj-media">
+            <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
+          </motion.div>
+          <motion.div layout {...contentFade} className="pj-stack">
+            <span className="pj-label">Stack</span>
+            <ProjectChips tags={proj.tags} isDark={isDark} />
+          </motion.div>
+          <motion.a layout {...contentFade} href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
+            <GithubIcon size={16} />
+            <span>View on GitHub</span>
+          </motion.a>
+        </div>
+        <div className="pj-right">
+          <div className="pj-head">
+            <motion.h2 layoutId={`title-${proj.name}`} className="pj-title">
+              {proj.name}
+            </motion.h2>
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={() => onCloseRef.current()}
+              aria-label="Close"
+              className="pj-icon-btn"
+              style={{ opacity: closing ? 0 : 1, transition: "opacity 0.12s ease" }}
+            >
+              <CloseIcon />
+            </button>
           </div>
-          <div className="pj-right">
-            <div className="pj-head">
-              <motion.h2 layoutId={`title-${proj.name}`} className="pj-title">
-                {proj.name}
-              </motion.h2>
-              <button ref={closeRef} type="button" onClick={requestClose} aria-label="Close" className="pj-icon-btn">
-                <CloseIcon />
-              </button>
-            </div>
-            <motion.p layoutId={`description-${proj.name}`} className="pj-desc">
-              {proj.description}
-            </motion.p>
-            <motion.span layout {...fade} className="pj-meta">
-              Created: {proj.year}
-            </motion.span>
-            {proj.features.length > 0 && (
-              <motion.div layout {...fade} className="pj-stack">
-                <span className="pj-label">Features</span>
-                <ProjectFeatures features={proj.features} />
-              </motion.div>
-            )}
-          </div>
-        </motion.div>
-      </div>
-    </>,
+          <motion.p layoutId={`description-${proj.name}`} className="pj-desc">
+            {proj.description}
+          </motion.p>
+          <motion.span layout {...contentFade} className="pj-meta">
+            Created: {proj.year}
+          </motion.span>
+          {proj.features.length > 0 && (
+            <motion.div layout {...contentFade} className="pj-stack">
+              <span className="pj-label">Features</span>
+              <ProjectFeatures features={proj.features} />
+            </motion.div>
+          )}
+        </div>
+      </motion.div>
+    </div>,
     document.body,
   );
 }
@@ -537,6 +522,8 @@ export function ProjectStyles() {
         .pj-right { flex: 1 1 auto; min-height: 0; padding: 12px 16px 0; overflow: hidden; }
         .pj-scroll { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
       }
+      .pj-panel--closing { background: #0e0f12; border-color: #1d1f24; border-radius: 16px; transition: background 0.12s ease, border-color 0.12s ease, border-radius 0.12s ease; }
+      html.light .pj-panel--closing { background: #e9eaee; border-color: #d4d6dc; }
     `}</style>
   );
 }

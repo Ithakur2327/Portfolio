@@ -284,27 +284,42 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
+    const cacheKey = `lc-cache:${username}:${currentYear}`;
+    try {
+      const cached = window.localStorage.getItem(cacheKey);
+      if (cached) {
+        const saved = JSON.parse(cached) as { days: LCCalDay[]; profile: LC | null };
+        if (saved.days?.length) setCalData(saved.days);
+        if (saved.profile) setData(saved.profile);
+      }
+    } catch {}
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 30000);
     (async () => {
-     
       try {
-        const r = await fetch(
-          `/api/leetcode-calendar?username=${encodeURIComponent(username)}&year=${currentYear}`,
-          { signal: AbortSignal.timeout(9000) }
-        );
+        const r = await fetch(`/api/leetcode-calendar?username=${encodeURIComponent(username)}&year=${currentYear}`, {
+          signal: controller.signal,
+        });
         if (r.ok) {
           const json = await r.json();
-          const days: LCCalDay[] = (json.days ?? []).sort(
-            (a: LCCalDay, b: LCCalDay) => a.date - b.date
-          );
+          const days: LCCalDay[] = (json.days ?? []).sort((a: LCCalDay, b: LCCalDay) => a.date - b.date);
           if (days.length > 0) setCalData(days);
           if (json.profile) setData(json.profile as LC);
+          try {
+            window.localStorage.setItem(cacheKey, JSON.stringify({ days, profile: json.profile ?? null }));
+          } catch {}
         }
-      } catch { }
+      } catch {}
+      window.clearTimeout(timer);
       setLoading(false);
     })();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [username, currentYear]);
 
-  const d = data ?? { easySolved: 197, totalEasy: 947, mediumSolved: 223, totalMedium: 2063, hardSolved: 32, totalHard: 939, totalSolved: 452, ranking: GLOBAL_RANK };
+  const d = data ?? { easySolved: 0, totalEasy: 947, mediumSolved: 0, totalMedium: 2063, hardSolved: 0, totalHard: 939, totalSolved: 0, ranking: GLOBAL_RANK };
 
   const isTablet = useIsTablet();
   const isLaptopUp = useIsLaptopUp();

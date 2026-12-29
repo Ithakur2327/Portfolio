@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { AnimatePresence } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { motion } from "motion/react";
 import type { Project } from "@/lib/projects-data";
-import { DesktopProjectModal, MobileProjectModal, ProjectCard, ProjectStyles, useDesktopPointer, type Rect } from "./ProjectCard";
+import { DesktopProjectPanel, MobileProjectModal, ProjectCard, ProjectStyles, lockPage, useDesktopPointer, type Rect } from "./ProjectCard";
 import { BP, mq } from "@/lib/breakpoints";
 
 type Opened = { index: number; source: Rect | null };
+
+const CLOSE_PANEL_OUT_MS = 140;
+const CLOSE_OVERLAY_DONE_MS = 440;
+const CLOSE_DONE_MS = 470;
 
 export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   projects: Project[];
@@ -15,17 +20,53 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   wide?: boolean;
 }) {
   const [opened, setOpened] = useState<Opened | null>(null);
-  const [cardOpen, setCardOpen] = useState<string | null>(null);
+  const [overlayOn, setOverlayOn] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [lastName, setLastName] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const closingRef = useRef(false);
   const desktop = useDesktopPointer();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!opened || !desktop) return;
+    return lockPage();
+  }, [opened, desktop]);
+
   const openProject = useCallback((index: number, source: Rect | null) => {
     const slab = document.querySelector<HTMLElement>(".s3d__body");
     if (slab) slab.style.transform = "none";
     document.body.classList.add("modal-open");
-    setCardOpen(projects[index].name);
+    closingRef.current = false;
+    setClosing(false);
+    setOverlayOn(true);
+    setLastName(projects[index].name);
     setOpened({ index, source });
   }, [projects]);
-  const closeProject = useCallback(() => setOpened(null), []);
-  const finishClose = useCallback(() => setCardOpen(null), []);
+
+  const closeDesktop = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    window.setTimeout(() => setOpened(null), CLOSE_PANEL_OUT_MS);
+    window.setTimeout(() => setOverlayOn(false), CLOSE_OVERLAY_DONE_MS);
+    window.setTimeout(() => {
+      closingRef.current = false;
+      setClosing(false);
+      setLastName(null);
+    }, CLOSE_DONE_MS);
+  }, []);
+
+  const unmountMobile = useCallback(() => {
+    setOpened(null);
+    setOverlayOn(false);
+    setClosing(false);
+    setLastName(null);
+  }, []);
+
   const active = opened ? projects[opened.index] : undefined;
   const imageSizes = wide
     ? "(max-width: 599px) 94vw, (max-width: 1299px) min(48vw, 438px), min(32vw, 284px)"
@@ -42,14 +83,38 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
       `}</style>
       <div className="proj-grid2">
         {projects.map((proj, index) => (
-          <ProjectCard key={proj.name} proj={proj} index={index} visible={visible} openName={cardOpen} onOpen={openProject} imageSizes={imageSizes} />
+          <ProjectCard
+            key={proj.name}
+            proj={proj}
+            index={index}
+            visible={visible}
+            openName={lastName}
+            hidden={opened !== null && opened.index === index}
+            closing={closing && lastName === proj.name}
+            onOpen={openProject}
+            imageSizes={imageSizes}
+          />
         ))}
       </div>
-      <AnimatePresence onExitComplete={finishClose}>
-        {active && desktop && <DesktopProjectModal key={active.name} proj={active} onClose={closeProject} onExited={finishClose} />}
-      </AnimatePresence>
-      {active && !desktop && opened && (
-        <MobileProjectModal key={active.name} proj={active} source={opened.source} onClose={closeProject} onExited={finishClose} />
+      {mounted &&
+        overlayOn &&
+        desktop &&
+        createPortal(
+          <motion.div
+            key="pj-overlay"
+            className="pj-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: closing ? 0 : 1 }}
+            transition={{ duration: closing ? 0.4 : 0.3, ease: "easeOut" }}
+            onClick={closeDesktop}
+          />,
+          document.body,
+        )}
+      {active && opened && desktop && (
+        <DesktopProjectPanel key={active.name} proj={active} closing={closing} onClose={closeDesktop} />
+      )}
+      {active && opened && !desktop && (
+        <MobileProjectModal key={active.name} proj={active} source={opened.source} onClose={unmountMobile} onExited={unmountMobile} />
       )}
     </>
   );
