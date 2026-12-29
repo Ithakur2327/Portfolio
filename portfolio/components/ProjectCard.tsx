@@ -237,11 +237,12 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
   );
 });
 
-export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose, onExited }: {
+export function DesktopProjectPanel({ proj, closing, collapsed, source, lite = false, onClose, onExited }: {
   proj: Project;
   closing: boolean;
   collapsed: boolean;
   source: Rect | null;
+  lite?: boolean;
   onClose: () => void;
   onExited: () => void;
 }) {
@@ -298,11 +299,11 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
           <motion.div layoutId={`image-${proj.name}`} className="pj-media">
             <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
           </motion.div>
-          <motion.div layout {...contentFade} className="pj-stack">
+          <motion.div layout={!lite} {...contentFade} className="pj-stack">
             <span className="pj-label">Stack</span>
             <ProjectChips tags={proj.tags} isDark={isDark} />
           </motion.div>
-          <motion.a layout {...contentFade} href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
+          <motion.a layout={!lite} {...contentFade} href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
             <GithubIcon size={16} />
             <span>View on GitHub</span>
           </motion.a>
@@ -326,11 +327,11 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
           <motion.p layoutId={`description-${proj.name}`} className="pj-desc">
             {proj.description}
           </motion.p>
-          <motion.span layout {...contentFade} className="pj-meta">
+          <motion.span layout={!lite} {...contentFade} className="pj-meta">
             Created: {proj.year}
           </motion.span>
           {proj.features.length > 0 && (
-            <motion.div layout {...contentFade} className="pj-stack">
+            <motion.div layout={!lite} {...contentFade} className="pj-stack">
               <span className="pj-label">Features</span>
               <ProjectFeatures features={proj.features} />
             </motion.div>
@@ -446,7 +447,7 @@ export function ProjectStyles() {
       }
       .pc-btn:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); border-color: var(--text-muted); }
 
-      .pj-overlay { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,0.62); }
+      .pj-overlay { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,0.62); touch-action: none; }
       html.light .pj-overlay { background: rgba(15,23,42,0.32); }
       .pj-wrap { position: fixed; inset: 0; z-index: 9001; display: grid; place-items: center; padding: 16px; pointer-events: none; }
       .pj-panel {

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import type { Project } from "@/lib/projects-data";
-import { DesktopProjectPanel, ProjectCard, ProjectStyles, SimpleProjectModal, lockPage, useMorphTier, type Rect } from "./ProjectCard";
+import { DesktopProjectPanel, ProjectCard, ProjectStyles, lockPage, useMorphTier, type Rect } from "./ProjectCard";
 import { BP, mq } from "@/lib/breakpoints";
 
 type Opened = { index: number; source: Rect | null; wasShown: boolean };
@@ -30,6 +30,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   const closingRef = useRef(false);
   const openedRef = useRef<Opened | null>(null);
   const tier = useMorphTier();
+  const lite = tier === "phone";
 
   useEffect(() => {
     setMounted(true);
@@ -80,15 +81,6 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
     window.setTimeout(finishDesktopClose, CLOSE_FALLBACK_MS);
   }, [finishDesktopClose]);
 
-  const closeSimple = useCallback(() => {
-    openedRef.current = null;
-    setOpened(null);
-    setOverlayOn(false);
-    setClosing(false);
-    setCollapsed(false);
-    setLastName(null);
-  }, []);
-
   const active = opened ? projects[opened.index] : undefined;
   const imageSizes = wide
     ? "(max-width: 599px) 94vw, (max-width: 1299px) min(48vw, 438px), min(32vw, 284px)"
@@ -113,7 +105,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
               index={index}
               visible={visible}
               openName={lastName}
-              hidden={tier === "morph" && opened !== null && opened.index === index}
+              hidden={opened !== null && opened.index === index}
               closing={closing && lastName === proj.name}
               initialShown={remounted && remount ? remount.shown : undefined}
               onOpen={openProject}
@@ -123,12 +115,11 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
         })}
       </div>
       {mounted &&
-        tier === "morph" &&
         overlayOn &&
         createPortal(
           <motion.div
             key="pj-overlay"
-            className="pj-overlay pj-overlay--blur"
+            className={lite ? "pj-overlay" : "pj-overlay pj-overlay--blur"}
             initial={{ opacity: 0 }}
             animate={{ opacity: closing ? 0 : 1 }}
             transition={{ duration: closing ? 0.4 : 0.3, ease: "easeOut" }}
@@ -136,20 +127,18 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
           />,
           document.body,
         )}
-      {active && opened && tier === "morph" && (
+      {active && opened && (
         <DesktopProjectPanel
           key={active.name}
           proj={active}
           closing={closing}
           collapsed={collapsed}
           source={opened.source}
+          lite={lite}
           onClose={closeDesktop}
           onExited={finishDesktopClose}
         />
       )}
-      <AnimatePresence>
-        {active && opened && tier === "phone" && <SimpleProjectModal key={active.name} proj={active} onClose={closeSimple} />}
-      </AnimatePresence>
     </>
   );
 }
