@@ -273,6 +273,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
   const [data, setData] = useState<LC | null>(null);
   const [loading, setLoading] = useState(true);
   const [calData, setCalData] = useState<LCCalDay[]>([]);
+  const [lcStatus, setLcStatus] = useState<"loading" | "ok" | "stale" | "error">("loading");
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   const [statHover, setStatHover] = useState<StatHover | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -300,8 +301,10 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
         const r = await fetch(`/api/leetcode-calendar?username=${encodeURIComponent(username)}&year=${currentYear}`, {
           signal: controller.signal,
         });
+        if (!r.ok) setLcStatus("error");
         if (r.ok) {
           const json = await r.json();
+          setLcStatus(json.stale ? "stale" : "ok");
           const days: LCCalDay[] = (json.days ?? []).sort((a: LCCalDay, b: LCCalDay) => a.date - b.date);
           if (days.length > 0) setCalData(days);
           if (json.profile) setData(json.profile as LC);
@@ -457,7 +460,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
       {loading ? <Spin color="#FFA116" /> : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <div className="lc-header-stats" style={{ display: "flex", alignItems: "center", flexWrap: "nowrap", gap: 8, marginBottom: 4, minWidth: 0, minHeight: isLaptopUp ? 56 : undefined }}>
-            <span className="lc-activity-label" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, flexShrink: 0, minWidth: 0, whiteSpace: "nowrap" }}>{currentYear}<span className="lc-activity-word"> activity</span> <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>—</span></span>
+            <span className="lc-activity-label" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, flexShrink: 0, minWidth: 0, whiteSpace: "nowrap" }}>{currentYear}<span className="lc-activity-word"> activity</span> <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>{lcStatus === "error" ? "· unavailable" : lcStatus === "stale" ? "· cached" : "—"}</span></span>
             <div className="lc-header-stats-chips" style={{ display: "flex", alignItems: "center", gap: isLaptopUp ? 3 : 4, flexWrap: "nowrap", minWidth: 0, flex: "1 1 auto", justifyContent: "flex-end", overflow: "hidden", paddingRight: isLaptopUp ? 12 : 6 }}>
               <div
                 className="lc-solved-box"

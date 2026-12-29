@@ -151,7 +151,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
       initial={false}
       animate={{ opacity: visible && !hidden ? 1 : 0, y: visible ? 0 : 20 }}
       transition={{
-        opacity: { duration: hidden ? 0 : 0.15 },
+        opacity: { duration: hidden || closing ? 0 : 0.15 },
         y: { delay: visible ? 0.055 * index : 0, type: "spring", stiffness: 190, damping: 30, mass: 0.9 },
       }}
       style={{ position: "relative", width: "100%" } as MotionStyle}

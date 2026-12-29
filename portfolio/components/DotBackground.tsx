@@ -1,10 +1,4 @@
 "use client";
-function isLowEndDevice() {
-  if (typeof navigator === "undefined") return false;
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  const cores = navigator.hardwareConcurrency ?? 8;
-  return cores <= 4 || memory <= 4;
-}
 import { useEffect, useRef } from "react";
 import { useTheme } from "./ThemeProvider";
 
@@ -107,7 +101,7 @@ export function DotField({ interactive = true }: { interactive?: boolean }) {
 
     const SIZE = RADIUS * 2;
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, isLowEndDevice() ? 1 : 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = root.getBoundingClientRect();
       w = rect.width;
       h = rect.height;

@@ -1,11 +1,5 @@
 "use client";
 
-function isLowEndDevice() {
-  if (typeof navigator === "undefined") return false;
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  const cores = navigator.hardwareConcurrency ?? 8;
-  return cores <= 4 || memory <= 4;
-}
 import { useEffect, useRef } from "react";
 
 type Flake = {
@@ -35,8 +29,7 @@ type SnowSurface = {
   position: "fixed" | "sticky" | "flow";
 };
 
-const SNOW_DIFFUSE = 0.03;
-const MAX_PIXEL_RATIO = isLowEndDevice() ? 1 : 2;
+const MAX_PIXEL_RATIO = 2;
 const MAX_FRAME_DELTA = 0.04;
 const MIN_FLAKES = 36;
 const MAX_FLAKES = 90;
@@ -54,7 +47,7 @@ const MAX_SURFACES = 160;
 
 const NAVBAR_CLEARANCE = 84;
 const NAV_SELECTOR = "nav, header, .nav-root, [data-navbar]";
-const SURFACE_SELECTOR = "h2, .xp-card, .pc-card, .note-card, .cert-note-card, .ft-cta, #hero-avatar-anchor";
+const SURFACE_SELECTOR = "h2, .xp-card, .pc-card, .note-card, .cert-note-card, .ft-cta";
 
 function createDotSprite(): HTMLCanvasElement | null {
   const size = 32;
@@ -157,6 +150,7 @@ export function Snowfall() {
     let previousPointerY = -Infinity;
     let previousPointerTime = 0;
     let scrollPauseUntil = 0;
+    let lastScrollShed = -1000;
     let previousWindowScrollX = window.scrollX;
     let previousWindowScrollY = window.scrollY;
     let surfacesDirty = true;
@@ -353,52 +347,59 @@ export function Snowfall() {
         }
 
         if (surface.snowBins > 0) {
-          const depth = surface.depth;
-          let previous = depth[0];
           let count = 0;
-          for (let bin = 0; bin < depth.length; bin += 1) {
-            const current = depth[bin];
-            const next = bin + 1 < depth.length ? depth[bin + 1] : current;
-            const value = current * (1 - 2 * SNOW_DIFFUSE) + (previous + next) * SNOW_DIFFUSE;
-            previous = current;
-            depth[bin] = value;
-            if (value > 0.08) count += 1;
+          for (let bin = 0; bin < surface.depth.length; bin += 1) {
+            if (surface.depth[bin] > 0.08) count += 1;
           }
           surface.snowBins = count;
         }
         if (surface.snowBins === 0) continue;
 
-        const gradient = context.createLinearGradient(0, surface.y - PILE_LIMIT, 0, surface.y);
-        gradient.addColorStop(0, "rgba(248, 251, 255, 0.96)");
-        gradient.addColorStop(1, "rgba(221, 234, 246, 0.7)");
-        context.fillStyle = gradient;
-
+        const flush = (from: number, to: number) => {
+          if (to - from < 1) return;
+          const xs: number[] = [];
+          const tops: number[] = [];
+          const bases: number[] = [];
+          for (let point = from; point < to; point += 1) {
+            const x = surface.x + Math.min((point + 0.5) * SURFACE_BIN_SIZE, surface.width);
+            const base = getSurfaceY(surface, x);
+            xs.push(x);
+            bases.push(base);
+            tops.push(base - surface.depth[point]);
+          }
+          const minTop = Math.min(...tops);
+          const baseY = Math.max(...bases);
+          const last = xs.length - 1;
+          const grad = context.createLinearGradient(0, minTop, 0, baseY);
+          grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+          grad.addColorStop(0.55, "rgba(234, 243, 252, 0.92)");
+          grad.addColorStop(1, "rgba(190, 210, 230, 0.62)");
+          context.beginPath();
+          context.moveTo(xs[0], bases[0]);
+          context.lineTo(xs[0], tops[0]);
+          for (let i = 1; i <= last; i += 1) {
+            context.quadraticCurveTo(xs[i - 1], tops[i - 1], (xs[i - 1] + xs[i]) / 2, (tops[i - 1] + tops[i]) / 2);
+          }
+          context.quadraticCurveTo(xs[last], tops[last], xs[last], tops[last]);
+          context.lineTo(xs[last], bases[last]);
+          context.closePath();
+          context.fillStyle = grad;
+          context.fill();
+          context.beginPath();
+          context.moveTo(xs[0], tops[0]);
+          for (let i = 1; i <= last; i += 1) {
+            context.quadraticCurveTo(xs[i - 1], tops[i - 1], (xs[i - 1] + xs[i]) / 2, (tops[i - 1] + tops[i]) / 2);
+          }
+          context.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          context.lineWidth = 0.9;
+          context.stroke();
+        };
         let runStart = -1;
         for (let bin = 0; bin <= surface.depth.length; bin += 1) {
           const hasSnow = bin < surface.depth.length && surface.depth[bin] > 0.08;
           if (hasSnow && runStart < 0) runStart = bin;
           if (!hasSnow && runStart >= 0) {
-            const runEnd = bin;
-            const left = surface.x + runStart * SURFACE_BIN_SIZE;
-            const right = surface.x + Math.min(runEnd * SURFACE_BIN_SIZE, surface.width);
-            context.beginPath();
-            context.moveTo(left, getSurfaceY(surface, left));
-            for (let point = runStart; point < runEnd; point += 1) {
-              const x = surface.x + Math.min((point + 0.5) * SURFACE_BIN_SIZE, surface.width);
-              context.lineTo(x, getSurfaceY(surface, x) - surface.depth[point]);
-            }
-            context.lineTo(right, getSurfaceY(surface, right));
-            context.closePath();
-            context.fill();
-            context.beginPath();
-            context.moveTo(left, getSurfaceY(surface, left) - surface.depth[runStart]);
-            for (let point = runStart; point < runEnd; point += 1) {
-              const x = surface.x + Math.min((point + 0.5) * SURFACE_BIN_SIZE, surface.width);
-              context.lineTo(x, getSurfaceY(surface, x) - surface.depth[point]);
-            }
-            context.strokeStyle = "rgba(255, 255, 255, 0.9)";
-            context.lineWidth = 1;
-            context.stroke();
+            flush(runStart, bin);
             runStart = -1;
           }
         }
@@ -409,7 +410,7 @@ export function Snowfall() {
       for (const surface of surfaces) {
         for (let bin = 0; bin < surface.depth.length; bin += 1) {
           const depth = surface.depth[bin];
-          if (depth <= 0.08) continue;
+          if (depth <= 0.08 || Math.random() > 0.55) continue;
           const x = surface.x + (bin + 0.5) * SURFACE_BIN_SIZE;
           if (!isSurfacePointAllowed(surface, x)) continue;
           surface.depth[bin] = 0;
@@ -596,7 +597,10 @@ export function Snowfall() {
 
     const handleScroll = (event: Event) => {
       const now = performance.now();
-      if (now >= scrollPauseUntil) scrollBurst = true;
+      if (now - lastScrollShed > 90) {
+        scrollBurst = true;
+        lastScrollShed = now;
+      }
       scrollPauseUntil = now + 180;
 
       const target = event.target;

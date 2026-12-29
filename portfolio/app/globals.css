@@ -21,7 +21,7 @@
  
 :root, html.dark {
   --h-info-icon-bg:  #000000;
-  --bg-base:        #050608;
+  --bg-base:        #020307;
   --bg-base-edge:   #101116;
   --bg-secondary:   rgba(26,28,34,0.94);
   --bg-hover:       rgba(42,45,53,0.96);
@@ -29,8 +29,8 @@
   --border:         #5b5e67;
   --line:           rgba(255,255,255,0.16);
   --text-primary:   #ffffff;
-  --text-secondary: #eceef2;
-  --text-muted:     #c4c8d0;
+  --text-secondary: #f5f8fc;
+  --text-muted:     #d9dfea;
   --accent:         #fafafa;
   --accent-fg:      #09090b;
   --link:           #60a5fa;
@@ -189,7 +189,7 @@ a, button, [role="button"] {
 }
 
 :root {
-  --content-width: 820px;
+  --content-width: 850px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
@@ -1004,13 +1004,4 @@ html {
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-html[data-perf="low"] * {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-html[data-perf="low"] .sections-panel {
-  box-shadow: none;
 }

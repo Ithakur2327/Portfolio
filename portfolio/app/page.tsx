@@ -1,4 +1,3 @@
-import { PerfTier } from "@/components/PerfTier";
 import dynamic from "next/dynamic";
 import { HeroSection }     from "@/components/HeroSection";
 import { SparklesBridge }  from "@/components/SparklesBridge";
@@ -23,7 +22,6 @@ export default function Home() {
   return (
     <>
       <main style={{ paddingTop: "calc(var(--nav-h) + env(safe-area-inset-top, 0px))" }}>
-        <PerfTier />
         <SparklesBridge />
         <div className="page-wrapper">
           {/* The hero is used exactly as it is; it takes no children. */}
