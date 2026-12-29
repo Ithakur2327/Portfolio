@@ -93,7 +93,7 @@ function Sparkles() {
         nextStar -= dt;
         if (nextStar <= 0) {
           nextStar = 6 + Math.random() * 4;
-          const count = Math.random() < 0.5 ? 2 : 3;
+          const count = 1 + Math.floor(Math.random() * 3);
           const baseX = -60 + Math.random() * W * 0.2;
           const baseY = -30 + Math.random() * H * 0.2;
           const angle = Math.atan2(H * 1.1 - baseY, W * 1.05 - baseX);
@@ -131,21 +131,21 @@ function Sparkles() {
           const ty = st.y - uy * st.len;
           const grad = ctx.createLinearGradient(tx, ty, st.x, st.y);
           grad.addColorStop(0, "rgba(255,255,255,0)");
-          grad.addColorStop(0.75, `rgba(255,255,255,${(0.28 * alpha).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(255,255,255,${(0.9 * alpha).toFixed(3)})`);
+          grad.addColorStop(0.75, `rgba(255,255,255,${(0.14 * alpha).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(255,255,255,${(0.42 * alpha).toFixed(3)})`);
           ctx.strokeStyle = grad;
-          ctx.lineWidth = 0.7;
+          ctx.lineWidth = 0.45;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(tx, ty);
           ctx.lineTo(st.x, st.y);
           ctx.stroke();
-          const glow = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, 2.6);
-          glow.addColorStop(0, `rgba(255,255,255,${(0.85 * alpha).toFixed(3)})`);
+          const glow = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, 2.0);
+          glow.addColorStop(0, `rgba(255,255,255,${(0.5 * alpha).toFixed(3)})`);
           glow.addColorStop(1, "rgba(255,255,255,0)");
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(st.x, st.y, 2.6, 0, Math.PI * 2);
+          ctx.arc(st.x, st.y, 2.0, 0, Math.PI * 2);
           ctx.fill();
         }
       }

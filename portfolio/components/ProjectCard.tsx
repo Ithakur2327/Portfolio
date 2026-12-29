@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, useInView, type MotionStyle } from "motion/react";
+import { motion, type MotionStyle } from "motion/react";
 import Image from "next/image";
 import type { Project } from "@/lib/projects-data";
 import { TECH_MAP } from "@/lib/projects-data";
@@ -17,7 +17,6 @@ const OPEN_MS = 520;
 const CLOSE_MS = 380;
 const OPEN_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const CLOSE_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
-const MORPH_TRANSITION = { type: "spring" as const, stiffness: 320, damping: 42, mass: 1 };
 
 export type Rect = { left: number; top: number; width: number; height: number };
 
@@ -53,13 +52,17 @@ export function lockPage() {
   const html = document.documentElement;
   const body = document.body;
   const previousOverflow = html.style.overflow;
+  const previousPadding = html.style.paddingRight;
   const cat = document.getElementById("oneko");
   const previousCat = cat?.style.display ?? "";
+  const scrollbar = window.innerWidth - html.clientWidth;
   html.style.overflow = "hidden";
+  if (scrollbar > 0) html.style.paddingRight = `${scrollbar}px`;
   body.classList.add("modal-open");
   if (cat) cat.style.display = "none";
   return () => {
     html.style.overflow = previousOverflow;
+    html.style.paddingRight = previousPadding;
     body.classList.remove("modal-open");
     if (cat) cat.style.display = previousCat;
   };
@@ -119,20 +122,28 @@ const ExpandIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-export const ProjectCard = memo(function ProjectCard({ proj, index, visible, openName, hidden, closing, onOpen, imageSizes }: {
+export const ProjectCard = memo(function ProjectCard({ proj, index, visible, openName, hidden, closing, initialShown, onOpen, imageSizes }: {
   proj: Project;
   index: number;
   visible: boolean;
   openName: string | null;
   hidden: boolean;
   closing: boolean;
-  onOpen: (index: number, source: Rect | null) => void;
+  initialShown?: boolean;
+  onOpen: (index: number, source: Rect | null, wasShown: boolean) => void;
   imageSizes?: string;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(frameRef, { amount: 0.6 });
-  const [hovered, setHovered] = useState(false);
+  const [inView, setInView] = useState(initialShown ?? false);
+  const [hovered, setHovered] = useState(initialShown ?? false);
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.6), { threshold: [0, 0.6, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [fine, setFine] = useState(false);
 
   useEffect(() => {
@@ -144,7 +155,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
     const slab = document.querySelector<HTMLElement>(".s3d__body");
     if (slab) slab.style.transform = "none";
     const el = cardRef.current;
-    onOpen(index, el ? rectOf(el) : null);
+    onOpen(index, el ? rectOf(el) : null, shown);
   };
 
   return (
@@ -160,7 +171,6 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
       <motion.div
         ref={cardRef}
         layoutId={`card-${proj.name}`}
-        transition={MORPH_TRANSITION}
         data-pj-card={proj.name}
         aria-expanded={openName === proj.name}
         className="pc-card"
@@ -179,7 +189,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
           if (openName === null) setHovered(false);
         }}
       >
-        <motion.div ref={frameRef} layoutId={`image-${proj.name}`} transition={MORPH_TRANSITION} className="pc-frame">
+        <motion.div ref={frameRef} layoutId={`image-${proj.name}`} className="pc-frame">
           <motion.div
             initial={false}
             animate={shown ? { scale: 1, y: 0 } : { scale: 0.8, y: "10%" }}
@@ -206,7 +216,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
 
         <div className="pc-body">
           <div className="pc-head">
-            <motion.span layoutId={`title-${proj.name}`} transition={MORPH_TRANSITION} className="pc-title">
+            <motion.span layoutId={`title-${proj.name}`} className="pc-title">
               {proj.name}
             </motion.span>
             <div className="pc-actions" style={{ opacity: closing ? 0 : 1, transition: "opacity 0.2s ease" }} onClick={event => event.stopPropagation()}>
@@ -218,7 +228,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
               </button>
             </div>
           </div>
-          <motion.p layoutId={`description-${proj.name}`} transition={MORPH_TRANSITION} className="pc-desc">
+          <motion.p layoutId={`description-${proj.name}`} className="pc-desc">
             {proj.description}
           </motion.p>
         </div>
@@ -275,7 +285,6 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
     <div className="pj-wrap">
       <motion.div
         layoutId={`card-${proj.name}`}
-        transition={MORPH_TRANSITION}
         role="dialog"
         aria-modal="true"
         aria-label={`${proj.name} project details`}
@@ -286,7 +295,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
         }}
       >
         <div className="pj-left">
-          <motion.div layoutId={`image-${proj.name}`} transition={MORPH_TRANSITION} className="pj-media">
+          <motion.div layoutId={`image-${proj.name}`} className="pj-media">
             <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
           </motion.div>
           <motion.div layout {...contentFade} className="pj-stack">
@@ -300,7 +309,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
         </div>
         <div className="pj-right">
           <div className="pj-head">
-            <motion.h2 layoutId={`title-${proj.name}`} transition={MORPH_TRANSITION} className="pj-title">
+            <motion.h2 layoutId={`title-${proj.name}`} className="pj-title">
               {proj.name}
             </motion.h2>
             <button
@@ -314,7 +323,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
               <CloseIcon />
             </button>
           </div>
-          <motion.p layoutId={`description-${proj.name}`} transition={MORPH_TRANSITION} className="pj-desc">
+          <motion.p layoutId={`description-${proj.name}`} className="pj-desc">
             {proj.description}
           </motion.p>
           <motion.span layout {...contentFade} className="pj-meta">

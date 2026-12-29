@@ -7,10 +7,11 @@ import type { Project } from "@/lib/projects-data";
 import { DesktopProjectPanel, ProjectCard, ProjectStyles, SimpleProjectModal, lockPage, useMorphTier, type Rect } from "./ProjectCard";
 import { BP, mq } from "@/lib/breakpoints";
 
-type Opened = { index: number; source: Rect | null };
+type Opened = { index: number; source: Rect | null; wasShown: boolean };
+type Remount = { name: string; n: number; shown: boolean };
 
 const CLOSE_CONTENT_MS = 120;
-const CLOSE_FALLBACK_MS = 1100;
+const CLOSE_FALLBACK_MS = 1800;
 const CARD_REVEAL_MS = 180;
 
 export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
@@ -24,8 +25,10 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   const [closing, setClosing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [lastName, setLastName] = useState<string | null>(null);
+  const [remount, setRemount] = useState<Remount | null>(null);
   const [mounted, setMounted] = useState(false);
   const closingRef = useRef(false);
+  const openedRef = useRef<Opened | null>(null);
   const tier = useMorphTier();
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
     return lockPage();
   }, [opened]);
 
-  const openProject = useCallback((index: number, source: Rect | null) => {
+  const openProject = useCallback((index: number, source: Rect | null, wasShown: boolean) => {
     const slab = document.querySelector<HTMLElement>(".s3d__body");
     if (slab) slab.style.transform = "none";
     document.body.classList.add("modal-open");
@@ -46,20 +49,28 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
     setCollapsed(false);
     setOverlayOn(true);
     setLastName(projects[index].name);
-    setOpened({ index, source });
+    const next = { index, source, wasShown };
+    openedRef.current = next;
+    setOpened(next);
   }, [projects]);
 
   const finishDesktopClose = useCallback(() => {
     if (!closingRef.current) return;
     closingRef.current = false;
+    const current = openedRef.current;
+    openedRef.current = null;
     setOpened(null);
     setOverlayOn(false);
     setCollapsed(false);
+    if (current) {
+      const name = projects[current.index].name;
+      setRemount(prev => ({ name, n: (prev && prev.name === name ? prev.n : 0) + 1, shown: current.wasShown }));
+    }
     window.setTimeout(() => {
       setClosing(false);
       setLastName(null);
     }, CARD_REVEAL_MS);
-  }, []);
+  }, [projects]);
 
   const closeDesktop = useCallback(() => {
     if (closingRef.current) return;
@@ -70,6 +81,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   }, [finishDesktopClose]);
 
   const closeSimple = useCallback(() => {
+    openedRef.current = null;
     setOpened(null);
     setOverlayOn(false);
     setClosing(false);
@@ -92,19 +104,23 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
         ${mobileMax ? `${mq.mobile} { .proj-grid2 > *:nth-child(n + ${mobileMax + 1}) { display: none; } }` : ""}
       `}</style>
       <div className="proj-grid2">
-        {projects.map((proj, index) => (
-          <ProjectCard
-            key={proj.name}
-            proj={proj}
-            index={index}
-            visible={visible}
-            openName={lastName}
-            hidden={tier === "morph" && opened !== null && opened.index === index}
-            closing={closing && lastName === proj.name}
-            onOpen={openProject}
-            imageSizes={imageSizes}
-          />
-        ))}
+        {projects.map((proj, index) => {
+          const remounted = remount !== null && remount.name === proj.name;
+          return (
+            <ProjectCard
+              key={remounted && remount ? `${proj.name}#${remount.n}` : proj.name}
+              proj={proj}
+              index={index}
+              visible={visible}
+              openName={lastName}
+              hidden={tier === "morph" && opened !== null && opened.index === index}
+              closing={closing && lastName === proj.name}
+              initialShown={remounted && remount ? remount.shown : undefined}
+              onOpen={openProject}
+              imageSizes={imageSizes}
+            />
+          );
+        })}
       </div>
       {mounted &&
         tier === "morph" &&
