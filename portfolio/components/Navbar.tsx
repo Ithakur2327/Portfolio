@@ -651,7 +651,7 @@ export function Navbar({ avatarVersion }: { avatarVersion?: string } = {}) {
           border-bottom:5px solid var(--text-primary);
         }
 
-        ${mq.laptopNarrowDown} { .nav-desktop-only { display:none !important; } }
+        ${mq.mobile} { .nav-desktop-only { display:none !important; } }
       `}</style>
 
       <header className={`nav-root${scrolled ? " scrolled" : ""}`}>

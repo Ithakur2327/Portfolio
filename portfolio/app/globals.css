@@ -503,7 +503,7 @@ html.light {
 
 .bridge {
   position: relative;
-  height: calc(var(--nav-h) + 48px);
+  height: calc((var(--nav-h) + 48px) * 1.5);
   margin-top: calc(var(--nav-h) * -1);
   margin-bottom: -16px;
   background: var(--bg-base);

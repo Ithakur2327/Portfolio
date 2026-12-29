@@ -92,20 +92,33 @@ function Sparkles() {
       if (W > 0) {
         nextStar -= dt;
         if (nextStar <= 0) {
-          nextStar = 3.5 + Math.random() * 4.5;
-          const angle = 0.22 + Math.random() * 0.22;
-          const speed = 520 + Math.random() * 300;
-          stars.push({
-            x: -40 + Math.random() * W * 0.45,
-            y: -20 + Math.random() * H * 0.45,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            len: 140 + Math.random() * 100,
-            life: 0,
-            span: 1.3 + Math.random() * 0.5,
-          });
+          nextStar = 6 + Math.random() * 4;
+          const count = Math.random() < 0.5 ? 2 : 3;
+          const baseX = -60 + Math.random() * W * 0.2;
+          const baseY = -30 + Math.random() * H * 0.2;
+          const angle = Math.atan2(H * 1.1 - baseY, W * 1.05 - baseX);
+          const ux = Math.cos(angle);
+          const uy = Math.sin(angle);
+          const px = -uy;
+          const py = ux;
+          const speed = 300 + Math.random() * 80;
+          for (let i = 0; i < count; i += 1) {
+            const side = (i - (count - 1) / 2) * (14 + Math.random() * 8);
+            const x = baseX + px * side - ux * i * 46;
+            const y = baseY + py * side - uy * i * 46;
+            const distance = Math.hypot(W * 1.05 - x, H * 1.1 - y);
+            stars.push({
+              x,
+              y,
+              vx: ux * speed,
+              vy: uy * speed,
+              len: 170 + Math.random() * 80,
+              life: 0,
+              span: distance / speed + 0.8,
+            });
+          }
         }
-        stars = stars.filter(st => st.life < st.span && st.x < W + 260 && st.y < H + 260);
+        stars = stars.filter(st => st.life < st.span);
         for (const st of stars) {
           st.x += st.vx * dt;
           st.y += st.vy * dt;
@@ -113,26 +126,26 @@ function Sparkles() {
           const mag = Math.hypot(st.vx, st.vy);
           const ux = st.vx / mag;
           const uy = st.vy / mag;
-          const alpha = Math.max(0, Math.min(1, st.life / 0.25, (st.span - st.life) / 0.6));
+          const alpha = Math.max(0, Math.min(1, st.life / 0.6, (st.span - st.life) / 0.8));
           const tx = st.x - ux * st.len;
           const ty = st.y - uy * st.len;
           const grad = ctx.createLinearGradient(tx, ty, st.x, st.y);
           grad.addColorStop(0, "rgba(255,255,255,0)");
-          grad.addColorStop(0.7, `rgba(255,255,255,${(0.32 * alpha).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(255,255,255,${(0.95 * alpha).toFixed(3)})`);
+          grad.addColorStop(0.75, `rgba(255,255,255,${(0.28 * alpha).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(255,255,255,${(0.9 * alpha).toFixed(3)})`);
           ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 0.7;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(tx, ty);
           ctx.lineTo(st.x, st.y);
           ctx.stroke();
-          const glow = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, 4);
-          glow.addColorStop(0, `rgba(255,255,255,${(0.9 * alpha).toFixed(3)})`);
+          const glow = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, 2.6);
+          glow.addColorStop(0, `rgba(255,255,255,${(0.85 * alpha).toFixed(3)})`);
           glow.addColorStop(1, "rgba(255,255,255,0)");
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(st.x, st.y, 4, 0, Math.PI * 2);
+          ctx.arc(st.x, st.y, 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }

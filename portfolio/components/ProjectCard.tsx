@@ -6,30 +6,31 @@ import { motion, useInView, type MotionStyle } from "motion/react";
 import Image from "next/image";
 import type { Project } from "@/lib/projects-data";
 import { TECH_MAP } from "@/lib/projects-data";
+import { BP } from "@/lib/breakpoints";
 import { useTheme } from "./ThemeProvider";
 
 const SF = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif";
 const PANEL_MAX_W = 960;
-const DESKTOP_QUERY = "(hover: hover) and (pointer: fine) and (min-width: 1024px)";
 const FRAME_SPRING = { type: "spring" as const, stiffness: 115, damping: 24, mass: 1 };
 const TILT_TWEEN = { type: "tween" as const, duration: 1.05, ease: [0.16, 1, 0.3, 1] as const };
 const OPEN_MS = 520;
 const CLOSE_MS = 380;
 const OPEN_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const CLOSE_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
+const MORPH_TRANSITION = { type: "spring" as const, stiffness: 320, damping: 42, mass: 1 };
 
 export type Rect = { left: number; top: number; width: number; height: number };
 
-export function useDesktopPointer() {
-  const [desktop, setDesktop] = useState(false);
+export function useMorphTier(): "phone" | "morph" {
+  const [tier, setTier] = useState<"phone" | "morph">("morph");
   useEffect(() => {
-    const query = window.matchMedia(DESKTOP_QUERY);
-    const sync = () => setDesktop(query.matches);
+    const query = window.matchMedia(`(min-width: ${BP.tabletMin}px)`);
+    const sync = () => setTier(query.matches ? "morph" : "phone");
     sync();
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
   }, []);
-  return desktop;
+  return tier;
 }
 
 function rectOf(el: HTMLElement): Rect {
@@ -138,7 +139,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
     setFine(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
   }, []);
 
-  const shown = openName === proj.name || (fine ? hovered : inView);
+  const shown = fine ? hovered : inView;
   const open = () => {
     const slab = document.querySelector<HTMLElement>(".s3d__body");
     if (slab) slab.style.transform = "none";
@@ -159,6 +160,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
       <motion.div
         ref={cardRef}
         layoutId={`card-${proj.name}`}
+        transition={MORPH_TRANSITION}
         data-pj-card={proj.name}
         aria-expanded={openName === proj.name}
         className="pc-card"
@@ -173,9 +175,11 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
           }
         }}
         onHoverStart={() => setHovered(true)}
-        onHoverEnd={() => setHovered(false)}
+        onHoverEnd={() => {
+          if (openName === null) setHovered(false);
+        }}
       >
-        <motion.div ref={frameRef} layoutId={`image-${proj.name}`} className="pc-frame">
+        <motion.div ref={frameRef} layoutId={`image-${proj.name}`} transition={MORPH_TRANSITION} className="pc-frame">
           <motion.div
             initial={false}
             animate={shown ? { scale: 1, y: 0 } : { scale: 0.8, y: "10%" }}
@@ -202,7 +206,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
 
         <div className="pc-body">
           <div className="pc-head">
-            <motion.span layoutId={`title-${proj.name}`} className="pc-title">
+            <motion.span layoutId={`title-${proj.name}`} transition={MORPH_TRANSITION} className="pc-title">
               {proj.name}
             </motion.span>
             <div className="pc-actions" style={{ opacity: closing ? 0 : 1, transition: "opacity 0.2s ease" }} onClick={event => event.stopPropagation()}>
@@ -214,7 +218,7 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
               </button>
             </div>
           </div>
-          <motion.p layoutId={`description-${proj.name}`} className="pc-desc">
+          <motion.p layoutId={`description-${proj.name}`} transition={MORPH_TRANSITION} className="pc-desc">
             {proj.description}
           </motion.p>
         </div>
@@ -271,6 +275,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
     <div className="pj-wrap">
       <motion.div
         layoutId={`card-${proj.name}`}
+        transition={MORPH_TRANSITION}
         role="dialog"
         aria-modal="true"
         aria-label={`${proj.name} project details`}
@@ -281,7 +286,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
         }}
       >
         <div className="pj-left">
-          <motion.div layoutId={`image-${proj.name}`} className="pj-media">
+          <motion.div layoutId={`image-${proj.name}`} transition={MORPH_TRANSITION} className="pj-media">
             <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
           </motion.div>
           <motion.div layout {...contentFade} className="pj-stack">
@@ -295,7 +300,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
         </div>
         <div className="pj-right">
           <div className="pj-head">
-            <motion.h2 layoutId={`title-${proj.name}`} className="pj-title">
+            <motion.h2 layoutId={`title-${proj.name}`} transition={MORPH_TRANSITION} className="pj-title">
               {proj.name}
             </motion.h2>
             <button
@@ -309,7 +314,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
               <CloseIcon />
             </button>
           </div>
-          <motion.p layoutId={`description-${proj.name}`} className="pj-desc">
+          <motion.p layoutId={`description-${proj.name}`} transition={MORPH_TRANSITION} className="pj-desc">
             {proj.description}
           </motion.p>
           <motion.span layout {...contentFade} className="pj-meta">
@@ -328,106 +333,44 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose,
   );
 }
 
-export function MobileProjectModal({ proj, source, onClose, onExited }: { proj: Project; source: Rect | null; onClose: () => void; onExited: () => void }) {
+export function SimpleProjectModal({ proj, onClose }: { proj: Project; onClose: () => void }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const closingRef = useRef(false);
-  const onCloseRef = useRef(onClose);
-  const onExitedRef = useRef(onExited);
 
   useEffect(() => {
-    onCloseRef.current = onClose;
-    onExitedRef.current = onExited;
-  }, [onClose, onExited]);
-
-  useLayoutEffect(() => {
-    const overlay = overlayRef.current;
-    const panel = panelRef.current;
-    if (!overlay || !panel) return;
-    overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
-    panel.querySelectorAll<HTMLElement>(".pj-left, .pj-right").forEach(el => {
-      el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0px)" }], {
-        duration: 420,
-        delay: 140,
-        easing: OPEN_EASE,
-        fill: "backwards",
-      });
-    });
-    if (source) {
-      const to = panel.getBoundingClientRect();
-      panel.animate(
-        [
-          {
-            transform: `translate(${source.left - to.left}px, ${source.top - to.top}px) scale(${source.width / to.width}, ${source.height / to.height})`,
-            transformOrigin: "0 0",
-          },
-          { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: "0 0" },
-        ],
-        { duration: OPEN_MS, easing: OPEN_EASE },
-      );
-    } else {
-      panel.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "scale(1)" }], { duration: 360, easing: OPEN_EASE });
-    }
-  }, [source]);
-
-  const requestClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    window.setTimeout(() => {
-      onCloseRef.current();
-      onExitedRef.current();
-    }, CLOSE_MS + 60);
-    const overlay = overlayRef.current;
-    const panel = panelRef.current;
-    if (!overlay || !panel) return;
-    overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLOSE_MS, easing: "ease-in", fill: "forwards" });
-    panel.querySelectorAll<HTMLElement>(".pj-left, .pj-right").forEach(el => {
-      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: "ease-in", fill: "forwards" });
-    });
-    const from = panel.getBoundingClientRect();
-    const target = cardRectByName(proj.name);
-    if (target && isOnScreen(target)) {
-      panel.animate(
-        [
-          { transform: "translate(0px, 0px) scale(1, 1)", transformOrigin: "0 0" },
-          {
-            transform: `translate(${target.left - from.left}px, ${target.top - from.top}px) scale(${target.width / from.width}, ${target.height / from.height})`,
-            transformOrigin: "0 0",
-          },
-        ],
-        { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
-      );
-    } else {
-      panel.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.96)" }], {
-        duration: CLOSE_MS,
-        easing: CLOSE_EASE,
-        fill: "forwards",
-      });
-    }
-  }, [proj.name]);
-
-  useEffect(() => {
-    const unlock = lockPage();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
+      if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     const focus = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
     return () => {
-      unlock();
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(focus);
     };
-  }, [requestClose]);
+  }, [onClose]);
 
   return createPortal(
     <>
-      <div ref={overlayRef} className="pj-overlay" onClick={requestClose} />
+      <motion.div
+        className="pj-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        onClick={onClose}
+      />
       <div className="pj-wrap">
-        <div ref={panelRef} role="dialog" aria-modal="true" aria-label={`${proj.name} project details`} className="pj-panel pj-panel--sheet">
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${proj.name} project details`}
+          className="pj-panel pj-panel--sheet"
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.96 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+        >
           <div className="pj-left">
             <div className="pj-media">
               <Image src={proj.img} alt={proj.name} fill sizes="100vw" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
@@ -440,7 +383,7 @@ export function MobileProjectModal({ proj, source, onClose, onExited }: { proj: 
           <div className="pj-right">
             <div className="pj-head">
               <h2 className="pj-title">{proj.name}</h2>
-              <button ref={closeRef} type="button" onClick={requestClose} aria-label="Close" className="pj-icon-btn">
+              <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="pj-icon-btn">
                 <CloseIcon />
               </button>
             </div>
@@ -459,7 +402,7 @@ export function MobileProjectModal({ proj, source, onClose, onExited }: { proj: 
               )}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </>,
     document.body,
@@ -472,7 +415,7 @@ export function ProjectStyles() {
       .pc-card {
         display: flex; flex-direction: column; width: 100%; box-sizing: border-box; padding: 10px;
         border-radius: 16px; cursor: pointer; overflow: hidden; outline: none; -webkit-tap-highlight-color: transparent;
-        background: #0e0f12; border: 1px solid #1d1f24;
+        background: #060708; border: 1px solid #121419;
       }
       .pc-card:focus-visible { border-color: var(--text-muted); }
       .pc-card:hover { border-color: var(--text-muted); box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
@@ -538,11 +481,11 @@ export function ProjectStyles() {
         .pj-right { flex: 1 1 auto; min-height: 0; padding: 12px 16px 0; overflow: hidden; }
         .pj-scroll { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
       }
-      .pj-panel--closing { background: #0e0f12; border-color: #1d1f24; border-radius: 16px; transition: background 0.12s ease, border-color 0.12s ease, border-radius 0.12s ease; }
+      .pj-panel--closing { background: #060708; border-color: #121419; border-radius: 16px; transition: background 0.12s ease, border-color 0.12s ease, border-radius 0.12s ease; }
       html.light .pj-panel--closing { background: #e9eaee; border-color: #d4d6dc; }
       .pj-panel * { scrollbar-width: none; -ms-overflow-style: none; }
       .pj-panel *::-webkit-scrollbar { width: 0; height: 0; display: none; }
-      .pj-panel--collapsed { display: flex !important; flex-direction: column; gap: 10px; padding: 10px; border-radius: 16px; background: #0e0f12; border-color: #1d1f24; }
+      .pj-panel--collapsed { display: flex !important; flex-direction: column; gap: 10px; padding: 10px; border-radius: 16px; background: #060708; border-color: #121419; }
       html.light .pj-panel--collapsed { background: #e9eaee; border-color: #d4d6dc; }
       .pj-panel--collapsed .pj-left, .pj-panel--collapsed .pj-right { display: contents; }
       .pj-panel--collapsed .pj-stack, .pj-panel--collapsed .pj-gh, .pj-panel--collapsed .pj-meta, .pj-panel--collapsed .pj-icon-btn { display: none !important; }
@@ -550,6 +493,8 @@ export function ProjectStyles() {
       .pj-panel--collapsed .pj-head { padding: 0 3px; }
       .pj-panel--collapsed .pj-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
       .pj-panel--collapsed .pj-desc { padding: 0 3px 4px; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      html:not(.light) .pj-panel { background: #060708; border-color: #121419; }
+      .pj-overlay--blur { backdrop-filter: blur(10px) saturate(115%); -webkit-backdrop-filter: blur(10px) saturate(115%); }
     `}</style>
   );
 }
