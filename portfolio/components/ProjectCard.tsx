@@ -223,19 +223,24 @@ export const ProjectCard = memo(function ProjectCard({ proj, index, visible, ope
   );
 });
 
-export function DesktopProjectPanel({ proj, closing, onClose }: {
+export function DesktopProjectPanel({ proj, closing, collapsed, source, onClose, onExited }: {
   proj: Project;
   closing: boolean;
+  collapsed: boolean;
+  source: Rect | null;
   onClose: () => void;
+  onExited: () => void;
 }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
+  const onExitedRef = useRef(onExited);
 
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    onExitedRef.current = onExited;
+  }, [onClose, onExited]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -254,6 +259,13 @@ export function DesktopProjectPanel({ proj, closing, onClose }: {
     animate: { opacity: closing ? 0 : 1 },
     transition: { duration: closing ? 0.12 : 0.25, delay: closing ? 0 : 0.12 },
   };
+  const panelClass = ["pj-panel", "pj-panel--morph", closing ? "pj-panel--closing" : "", collapsed ? "pj-panel--collapsed" : ""]
+    .filter(Boolean)
+    .join(" ");
+  const panelStyle =
+    collapsed && source
+      ? { position: "fixed" as const, left: source.left, top: source.top, width: source.width, height: source.height, margin: 0 }
+      : undefined;
 
   return createPortal(
     <div className="pj-wrap">
@@ -262,7 +274,11 @@ export function DesktopProjectPanel({ proj, closing, onClose }: {
         role="dialog"
         aria-modal="true"
         aria-label={`${proj.name} project details`}
-        className={closing ? "pj-panel pj-panel--morph pj-panel--closing" : "pj-panel pj-panel--morph"}
+        className={panelClass}
+        style={panelStyle}
+        onLayoutAnimationComplete={() => {
+          if (collapsed) onExitedRef.current();
+        }}
       >
         <div className="pj-left">
           <motion.div layoutId={`image-${proj.name}`} className="pj-media">
@@ -524,6 +540,16 @@ export function ProjectStyles() {
       }
       .pj-panel--closing { background: #0e0f12; border-color: #1d1f24; border-radius: 16px; transition: background 0.12s ease, border-color 0.12s ease, border-radius 0.12s ease; }
       html.light .pj-panel--closing { background: #e9eaee; border-color: #d4d6dc; }
+      .pj-panel * { scrollbar-width: none; -ms-overflow-style: none; }
+      .pj-panel *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+      .pj-panel--collapsed { display: flex !important; flex-direction: column; gap: 10px; padding: 10px; border-radius: 16px; background: #0e0f12; border-color: #1d1f24; }
+      html.light .pj-panel--collapsed { background: #e9eaee; border-color: #d4d6dc; }
+      .pj-panel--collapsed .pj-left, .pj-panel--collapsed .pj-right { display: contents; }
+      .pj-panel--collapsed .pj-stack, .pj-panel--collapsed .pj-gh, .pj-panel--collapsed .pj-meta, .pj-panel--collapsed .pj-icon-btn { display: none !important; }
+      .pj-panel--collapsed .pj-media { width: 100%; aspect-ratio: 16 / 9; max-height: none; border-radius: 16px; flex: none; }
+      .pj-panel--collapsed .pj-head { padding: 0 3px; }
+      .pj-panel--collapsed .pj-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+      .pj-panel--collapsed .pj-desc { padding: 0 3px 4px; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     `}</style>
   );
 }

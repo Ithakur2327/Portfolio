@@ -9,9 +9,9 @@ import { BP, mq } from "@/lib/breakpoints";
 
 type Opened = { index: number; source: Rect | null };
 
-const CLOSE_PANEL_OUT_MS = 140;
-const CLOSE_OVERLAY_DONE_MS = 440;
-const CLOSE_DONE_MS = 470;
+const CLOSE_CONTENT_MS = 120;
+const CLOSE_FALLBACK_MS = 1100;
+const CARD_REVEAL_MS = 180;
 
 export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   projects: Project[];
@@ -22,6 +22,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [overlayOn, setOverlayOn] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [lastName, setLastName] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const closingRef = useRef(false);
@@ -42,28 +43,37 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
     document.body.classList.add("modal-open");
     closingRef.current = false;
     setClosing(false);
+    setCollapsed(false);
     setOverlayOn(true);
     setLastName(projects[index].name);
     setOpened({ index, source });
   }, [projects]);
 
+  const finishDesktopClose = useCallback(() => {
+    if (!closingRef.current) return;
+    closingRef.current = false;
+    setOpened(null);
+    setOverlayOn(false);
+    setCollapsed(false);
+    window.setTimeout(() => {
+      setClosing(false);
+      setLastName(null);
+    }, CARD_REVEAL_MS);
+  }, []);
+
   const closeDesktop = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
     setClosing(true);
-    window.setTimeout(() => setOpened(null), CLOSE_PANEL_OUT_MS);
-    window.setTimeout(() => setOverlayOn(false), CLOSE_OVERLAY_DONE_MS);
-    window.setTimeout(() => {
-      closingRef.current = false;
-      setClosing(false);
-      setLastName(null);
-    }, CLOSE_DONE_MS);
-  }, []);
+    window.setTimeout(() => setCollapsed(true), CLOSE_CONTENT_MS);
+    window.setTimeout(finishDesktopClose, CLOSE_FALLBACK_MS);
+  }, [finishDesktopClose]);
 
   const unmountMobile = useCallback(() => {
     setOpened(null);
     setOverlayOn(false);
     setClosing(false);
+    setCollapsed(false);
     setLastName(null);
   }, []);
 
@@ -111,7 +121,15 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
           document.body,
         )}
       {active && opened && desktop && (
-        <DesktopProjectPanel key={active.name} proj={active} closing={closing} onClose={closeDesktop} />
+        <DesktopProjectPanel
+          key={active.name}
+          proj={active}
+          closing={closing}
+          collapsed={collapsed}
+          source={opened.source}
+          onClose={closeDesktop}
+          onExited={finishDesktopClose}
+        />
       )}
       {active && opened && !desktop && (
         <MobileProjectModal key={active.name} proj={active} source={opened.source} onClose={unmountMobile} onExited={unmountMobile} />
