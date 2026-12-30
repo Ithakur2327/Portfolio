@@ -37,7 +37,9 @@ export default function Home() {
             <ProjectsSection />
             <DotJoin compact />
             <EducationSection />
+            <DotJoin compact />
             <CertificationsSection />
+            <DotJoin compact />
             <DotJoin compact />
             <QuoteBoard />
             <Footer />
