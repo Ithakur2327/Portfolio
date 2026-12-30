@@ -19,7 +19,7 @@ function dotRange(axis: { count: number; step: number; offset: number }, start: 
     Math.min(high, Math.floor((start + size - axis.offset) / axis.step)),
   ] as const;
 }
-const RADIUS = 110;
+const RADIUS = 96;
 const RADIUS2 = RADIUS * RADIUS;
 const DOT_R = 1;
 const TAU = Math.PI * 2;
@@ -74,7 +74,7 @@ function hubBind() {
 
 export function DotField({ interactive = true }: { interactive?: boolean }) {
   const { theme } = useTheme();
-  const activeColor = theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.24)";
+  const activeColor = theme === "dark" ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.10)";
   const activeRef = useRef(activeColor);
   activeRef.current = activeColor;
 
@@ -101,7 +101,7 @@ export function DotField({ interactive = true }: { interactive?: boolean }) {
 
     const SIZE = RADIUS * 2;
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       const rect = root.getBoundingClientRect();
       w = rect.width;
       h = rect.height;
@@ -163,7 +163,7 @@ export function DotField({ interactive = true }: { interactive?: boolean }) {
             if (f <= 0.001) continue;
             ctx.globalAlpha = f;
             ctx.beginPath();
-            ctx.arc(x - x0, y - y0, DOT_R + f, 0, TAU);
+            ctx.arc(x - x0, y - y0, DOT_R + f * 0.5, 0, TAU);
             ctx.fill();
           }
         }

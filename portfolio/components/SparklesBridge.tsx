@@ -15,6 +15,8 @@ import { CloudShader } from "./CloudShader";
 // Sampled from public/avatar-light.jpg so the sky melts into the portrait.
 const SKY_BOTTOM = "#66bcdf";
 const SKY_TOP = "#4ea6d9";
+// Nothing is drawn in this strip at the bottom, so no dot or streak can touch the line under the bridge.
+const BOTTOM_CLEAR = 12;
 
 const isLight = () => document.documentElement.classList.contains("light");
 
@@ -72,6 +74,10 @@ function Sparkles() {
       last = time;
       const k = dt * 60;
       ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, Math.max(0, H - BOTTOM_CLEAR));
+      ctx.clip();
       ctx.fillStyle = "#ffffff";
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
@@ -83,7 +89,8 @@ function Sparkles() {
         if (d.x > W + 4) d.x = -4;
         if (d.y < -4) d.y = H + 4;
         if (d.y > H + 4) d.y = -4;
-        ctx.globalAlpha = d.minOp + (d.maxOp - d.minOp) * (0.5 + 0.5 * Math.sin(d.phase));
+        const edge = Math.min(1, Math.max(0, (H - BOTTOM_CLEAR - 4 - d.y) / 14));
+        ctx.globalAlpha = (d.minOp + (d.maxOp - d.minOp) * (0.5 + 0.5 * Math.sin(d.phase))) * edge;
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         ctx.fill();
@@ -149,6 +156,7 @@ function Sparkles() {
           ctx.fill();
         }
       }
+      ctx.restore();
     };
     const sync = () => {
       const run =

@@ -39,7 +39,7 @@
   --tag-border:     #5b5e67;
   --success:        #22c55e;
   --info:           #3b82f6;
-  --pattern-dot:    rgba(255,255,255,0.16);
+  --pattern-dot:    rgba(255,255,255,0.10);
   --pattern-dot-active: rgba(255,255,255,0.32);
   --btn-hi:         rgba(255,255,255,0.12);
   --btn-lip:        rgba(0,0,0,0.6);
@@ -136,6 +136,10 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scrollbar-gutter: stable;
+}
+
+html {
+  background-color: var(--bg-base);
 }
 
 body {
@@ -505,7 +509,8 @@ html.light {
   position: relative;
   height: calc((var(--nav-h) + 48px) * 1.5);
   margin-top: calc(var(--nav-h) * -1);
-  margin-bottom: -16px;
+  margin-bottom: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
   background: var(--bg-base);
   overflow: hidden;
 }
@@ -517,6 +522,10 @@ html.light {
 html.light .bridge { background: #66bcdf; }
 html.light .bridge-dark { display: none; }
 html:not(.light) .bridge-sky { visibility: hidden; }
+/* Desktop and laptop (mouse or trackpad) get a shorter bridge; tablets and phones keep the full height. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .bridge { height: calc((var(--nav-h) + 48px) * 1.1); }
+}
 
 .dot-field {
   background-image: radial-gradient(circle at center, var(--pattern-dot) 0.85px, transparent 1.15px);
@@ -890,6 +899,24 @@ img {
   max-width: var(--content-width-inset);
   margin-inline: auto;
   background: var(--bg-base);
+  /* The column keeps a thin 3D edge on its left and right, on the single background. */
+  border-left: 1px solid var(--s3d-edge);
+  border-right: 1px solid var(--s3d-edge);
+  box-shadow:
+    inset 1px 0 0 var(--s3d-hi),
+    inset -1px 0 0 var(--s3d-lo),
+    -14px 0 26px -18px rgba(0, 0, 0, 0.8),
+    14px 0 26px -18px rgba(0, 0, 0, 0.8);
+}
+html.light .sections-shell {
+  box-shadow:
+    inset 1px 0 0 #ffffff,
+    inset -1px 0 0 rgba(0, 0, 0, 0.04),
+    -14px 0 24px -20px rgba(15, 30, 60, 0.35),
+    14px 0 24px -20px rgba(15, 30, 60, 0.35);
+}
+@media (max-width: 767px) {
+  .sections-shell { width: auto; margin-inline: clamp(6px, 1.8vw, 20px); }
 }
 .sections-panel.s3d {
   width: 100%;
@@ -903,7 +930,32 @@ img {
 @media (--mobile) {
   .sections-panel .s3d__body { --r: 8px; }
 }
-.sections-panel .s3d__face { background: var(--bg-base); }
+/* The surface is painted by a layer behind the content, so the info cut can be a hole in it. */
+.sections-panel .s3d__face { background: none; box-shadow: none; border-top: 0; border-radius: 0 0 var(--r) var(--r); }
+.sections-panel .s3d__face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--bg-base);
+  box-shadow: inset 0 -1px 0 var(--s3d-lo);
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat,
+    linear-gradient(#000 0 0) calc(var(--cut-x, 0px) - 1px) var(--cut-y, 0px) / var(--cut-w, 0px) var(--cut-h, 0px) no-repeat;
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat,
+    linear-gradient(#000 0 0) calc(var(--cut-x, 0px) - 1px) var(--cut-y, 0px) / var(--cut-w, 0px) var(--cut-h, 0px) no-repeat;
+  mask-composite: exclude;
+}
+.sections-panel .s3d__wall {
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat,
+    linear-gradient(#000 0 0) var(--cut-x, 0px) var(--cut-y, 0px) / var(--cut-w, 0px) var(--cut-h, 0px) no-repeat;
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat,
+    linear-gradient(#000 0 0) var(--cut-x, 0px) var(--cut-y, 0px) / var(--cut-w, 0px) var(--cut-h, 0px) no-repeat;
+  mask-composite: exclude;
+}
 .s3d-stack { position: relative; }
 .s3d-stack > section { position: relative; z-index: 1; }
 .sections-panel .dot-join {
