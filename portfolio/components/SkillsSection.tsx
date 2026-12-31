@@ -666,7 +666,7 @@ export function SkillsSection() {
       `}</style>
 
       <section ref={ref} id="skills" className={revealClass}>
-          <SectionHeader id="skills" title="Skills" inset={20} insetMobile={8} />
+          <SectionHeader id="skills" title="Skills" />
           <div className="skills-inner" style={{ maxWidth: "var(--content-width)", margin:"0 auto", padding:"26px 20px 24px" }}>
 
             <div className="falling-icons-row">

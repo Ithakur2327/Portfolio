@@ -98,7 +98,7 @@ export function CertificationsSection() {
       `}</style>
 
       <section id="certifications" ref={ref} className={`cr-section ${revealClass}`}>
-        <SectionHeader id="certifications" title="Certifications" count={CERTIFICATIONS.length} inset={16} insetMobile={12} />
+        <SectionHeader id="certifications" title="Certifications" count={CERTIFICATIONS.length} />
         <ul className="cr-list">
           {CERTIFICATIONS.map(cert => (
             <li key={cert.title} className="cr-item">

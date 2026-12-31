@@ -119,7 +119,7 @@ export function ProjectsGrid({ projects, visible = true, mobileMax, wide }: {
         createPortal(
           <motion.div
             key="pj-overlay"
-            className={lite ? "pj-overlay" : "pj-overlay pj-overlay--blur"}
+            className="pj-overlay pj-overlay--blur"
             initial={{ opacity: 0 }}
             animate={{ opacity: closing ? 0 : 1 }}
             transition={{ duration: closing ? 0.4 : 0.3, ease: "easeOut" }}

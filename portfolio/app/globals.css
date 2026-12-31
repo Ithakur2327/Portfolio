@@ -39,7 +39,7 @@
   --tag-border:     #5b5e67;
   --success:        #22c55e;
   --info:           #3b82f6;
-  --pattern-dot:    rgba(255,255,255,0.10);
+  --pattern-dot:    rgba(255,255,255,0.14);
   --pattern-dot-active: rgba(255,255,255,0.32);
   --btn-hi:         rgba(255,255,255,0.12);
   --btn-lip:        rgba(0,0,0,0.6);
@@ -193,7 +193,7 @@ a, button, [role="button"] {
 }
 
 :root {
-  --content-width: 850px;
+  --content-width: 900px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
@@ -510,7 +510,7 @@ html.light {
   height: calc((var(--nav-h) + 48px) * 1.5);
   margin-top: calc(var(--nav-h) * -1);
   margin-bottom: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-bottom: 1px solid var(--rule);
   background: var(--bg-base);
   overflow: hidden;
 }
@@ -899,25 +899,26 @@ img {
   max-width: var(--content-width-inset);
   margin-inline: auto;
   background: var(--bg-base);
-  /* The column keeps a thin 3D edge on its left and right, on the single background. */
-  border-left: 1px solid var(--s3d-edge);
-  border-right: 1px solid var(--s3d-edge);
+  /* One thin line on each side, both alike, with a soft shade outside. */
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
   box-shadow:
-    inset 1px 0 0 var(--s3d-hi),
-    inset -1px 0 0 var(--s3d-lo),
     -14px 0 26px -18px rgba(0, 0, 0, 0.8),
     14px 0 26px -18px rgba(0, 0, 0, 0.8);
 }
 html.light .sections-shell {
   box-shadow:
-    inset 1px 0 0 #ffffff,
-    inset -1px 0 0 rgba(0, 0, 0, 0.04),
     -14px 0 24px -20px rgba(15, 30, 60, 0.35),
     14px 0 24px -20px rgba(15, 30, 60, 0.35);
 }
+/* Mobile: the column runs edge to edge, with no side lines. */
 @media (max-width: 767px) {
-  .sections-shell { width: auto; margin-inline: clamp(6px, 1.8vw, 20px); }
+  .sections-shell { width: 100%; margin-inline: 0; border-left: 0; border-right: 0; box-shadow: none; }
 }
+
+/* Dot canvases fade in once they have painted their first frame. */
+.dot-grid-canvas { opacity: 0; transition: opacity 0.5s ease; }
+.dot-grid-canvas[data-ready="true"] { opacity: 1; }
 .sections-panel.s3d {
   width: 100%;
   max-width: var(--content-width-inset);
@@ -1057,3 +1058,10 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+
+
+
+/* One line colour and one accent colour for the whole app. */
+:root { --rule: #474c59; --accent-line: #0abab5; }
+html.light { --rule: #a9aeb9; --accent-line: #0b7c86; }

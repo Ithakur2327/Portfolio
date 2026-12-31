@@ -53,7 +53,7 @@ export function ExperienceSection() {
       `}</style>
 
       <section id="experience" ref={ref} className={revealClass}>
-          <SectionHeader id="experience" title="Experience" inset={22} insetMobile={8} />
+          <SectionHeader id="experience" title="Experience" />
         <div className="xp-content">
           <Timeline data={ENTRIES} />
         </div>

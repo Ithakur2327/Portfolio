@@ -48,21 +48,35 @@ function isOnScreen(rect: Rect) {
   return rect.top + rect.height > 0 && rect.top < window.innerHeight;
 }
 
+/**
+ * Locks the page while a project is open. The scrollbar stays where it is and
+ * the page does not re-layout: wheel, touch and keyboard scrolling of the page
+ * are stopped, while the project panel still scrolls on its own.
+ */
 export function lockPage() {
-  const html = document.documentElement;
   const body = document.body;
-  const previousOverflow = html.style.overflow;
-  const previousPadding = html.style.paddingRight;
   const cat = document.getElementById("oneko");
   const previousCat = cat?.style.display ?? "";
-  const scrollbar = window.innerWidth - html.clientWidth;
-  html.style.overflow = "hidden";
-  if (scrollbar > 0) html.style.paddingRight = `${scrollbar}px`;
+  const insidePanel = (target: EventTarget | null) => target instanceof Element && target.closest(".pj-wrap") !== null;
+  const onWheel = (e: WheelEvent) => {
+    if (!insidePanel(e.target)) e.preventDefault();
+  };
+  const onTouchMove = (e: TouchEvent) => {
+    if (!insidePanel(e.target)) e.preventDefault();
+  };
+  const scrollKeys = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+  const onKey = (e: KeyboardEvent) => {
+    if (scrollKeys.has(e.key) && !insidePanel(document.activeElement)) e.preventDefault();
+  };
   body.classList.add("modal-open");
   if (cat) cat.style.display = "none";
+  window.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("touchmove", onTouchMove, { passive: false });
+  window.addEventListener("keydown", onKey);
   return () => {
-    html.style.overflow = previousOverflow;
-    html.style.paddingRight = previousPadding;
+    window.removeEventListener("wheel", onWheel);
+    window.removeEventListener("touchmove", onTouchMove);
+    window.removeEventListener("keydown", onKey);
     body.classList.remove("modal-open");
     if (cat) cat.style.display = previousCat;
   };
@@ -427,8 +441,8 @@ export function ProjectStyles() {
         border-radius: 16px; cursor: pointer; overflow: hidden; outline: none; -webkit-tap-highlight-color: transparent;
         background: #060708; border: 1px solid #121419;
       }
-      .pc-card:focus-visible { border-color: var(--text-muted); }
-      .pc-card:hover { border-color: var(--text-muted); box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
+      .pc-card:focus-visible { border-color: var(--accent-line); }
+      .pc-card:hover { border-color: var(--accent-line); box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
       html.light .pc-card { background: #e9eaee; border-color: #d4d6dc; }
       .pc-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #121212; }
       html.light .pc-frame { background: rgba(0,0,0,0.05); }
@@ -504,6 +518,7 @@ export function ProjectStyles() {
       .pj-panel--collapsed .pj-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
       .pj-panel--collapsed .pj-desc { padding: 0 3px 4px; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
       html:not(.light) .pj-panel { background: #060708; border-color: #121419; }
+      .pj-left, .pj-right { overscroll-behavior: contain; }
       .pj-overlay--blur { backdrop-filter: blur(10px) saturate(115%); -webkit-backdrop-filter: blur(10px) saturate(115%); }
     `}</style>
   );

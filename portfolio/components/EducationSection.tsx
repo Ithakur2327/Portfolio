@@ -368,7 +368,7 @@ export function EducationSection({ rightCard, languagesBelow = false }: { rightC
         ref={ref}
         className={revealClass}
       >
-            <SectionHeader id="education" title="Education" inset={22} insetMobile={8} />
+            <SectionHeader id="education" title="Education" />
           <div className="edu-inner">
 
             <div className="edu-lang-row">

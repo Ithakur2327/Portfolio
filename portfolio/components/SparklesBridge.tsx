@@ -70,6 +70,7 @@ function Sparkles() {
 
     const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
+      if (document.body.classList.contains("modal-open")) return;
       const dt = last ? Math.min((time - last) / 1000, 0.05) : 0;
       last = time;
       const k = dt * 60;

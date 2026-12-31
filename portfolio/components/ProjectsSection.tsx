@@ -17,7 +17,7 @@ export function ProjectsSection() {
 
   return (
     <section id="projects" ref={revealRef} className={revealClass}>
-        <SectionHeader id="projects" title="Projects" count={PROJECTS.length} inset={20} insetMobile={4} />
+        <SectionHeader id="projects" title="Projects" count={PROJECTS.length} />
       <div className="proj-inner" style={{ maxWidth: "var(--content-width)", margin: "0 auto", padding: "26px 20px 26px" }}>
 
         <style suppressHydrationWarning>{`

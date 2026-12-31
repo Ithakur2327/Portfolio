@@ -1133,7 +1133,7 @@ export function StatsSection() {
         }
       `}</style>
       <section id="stats" ref={statsRef} className={revealClass}>
-          <SectionHeader id="stats" title="Stats" dot={<HeatmapPaletteButton isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} inset={22} insetMobile={8} />
+          <SectionHeader id="stats" title="Stats" dot={<HeatmapPaletteButton isDark={isDark} activeKey={activeKey} onSelect={selectPalette} />} />
           <div className="about-content">
             <div
               className="about-panels"

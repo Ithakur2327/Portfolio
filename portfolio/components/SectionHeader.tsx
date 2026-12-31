@@ -8,7 +8,7 @@ export function SectionHeader({
   title,
   count,
   dot,
-  inset = 16,
+  inset = 20,
   insetMobile = 12,
 }: {
   id: string;
