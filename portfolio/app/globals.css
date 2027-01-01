@@ -39,7 +39,7 @@
   --tag-border:     #5b5e67;
   --success:        #22c55e;
   --info:           #3b82f6;
-  --pattern-dot:    rgba(255,255,255,0.14);
+  --pattern-dot:    rgba(255,255,255,0.2);
   --pattern-dot-active: rgba(255,255,255,0.32);
   --btn-hi:         rgba(255,255,255,0.12);
   --btn-lip:        rgba(0,0,0,0.6);
@@ -193,7 +193,7 @@ a, button, [role="button"] {
 }
 
 :root {
-  --content-width: 900px;
+  --content-width: 850px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
@@ -524,7 +524,7 @@ html.light .bridge-dark { display: none; }
 html:not(.light) .bridge-sky { visibility: hidden; }
 /* Desktop and laptop (mouse or trackpad) get a shorter bridge; tablets and phones keep the full height. */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .bridge { height: calc((var(--nav-h) + 48px) * 1.1); }
+  .bridge { height: calc((var(--nav-h) + 48px) * 1.3); }
 }
 
 .dot-field {
@@ -899,21 +899,13 @@ img {
   max-width: var(--content-width-inset);
   margin-inline: auto;
   background: var(--bg-base);
-  /* One thin line on each side, both alike, with a soft shade outside. */
+  /* One thin line on each side, the same as every other line. */
   border-left: 1px solid var(--rule);
   border-right: 1px solid var(--rule);
-  box-shadow:
-    -14px 0 26px -18px rgba(0, 0, 0, 0.8),
-    14px 0 26px -18px rgba(0, 0, 0, 0.8);
 }
-html.light .sections-shell {
-  box-shadow:
-    -14px 0 24px -20px rgba(15, 30, 60, 0.35),
-    14px 0 24px -20px rgba(15, 30, 60, 0.35);
-}
-/* Mobile: the column runs edge to edge, with no side lines. */
+/* The column keeps its left and right lines on every device; on a phone it sits a little inside the screen. */
 @media (max-width: 767px) {
-  .sections-shell { width: 100%; margin-inline: 0; border-left: 0; border-right: 0; box-shadow: none; }
+  .sections-shell { width: auto; margin-inline: clamp(6px, 1.8vw, 20px); }
 }
 
 /* Dot canvases fade in once they have painted their first frame. */
@@ -1065,3 +1057,27 @@ html {
 /* One line colour and one accent colour for the whole app. */
 :root { --rule: #474c59; --accent-line: #0abab5; }
 html.light { --rule: #a9aeb9; --accent-line: #0b7c86; }
+
+/* Whole-pixel bridge height on browsers that support round(), so its bottom line stays sharp. */
+@supports (height: round(down, 2px, 1px)) {
+  .bridge { height: round(down, calc((var(--nav-h) + 48px) * 1.5), 1px); }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    .bridge { height: round(down, calc((var(--nav-h) + 48px) * 1.3), 1px); }
+  }
+}
+
+/* The navbar's content lines up with the column's left and right lines, on every device. */
+.nav-inner { width: 100%; max-width: var(--content-width-inset); margin-inline: auto; padding-inline: 0 !important; }
+@media (max-width: 767px) {
+  .nav-inner { width: auto; max-width: none; margin-inline: clamp(6px, 1.8vw, 20px); }
+}
+
+/* The logo and the theme icon sit exactly on the column's left and right lines: the gaps inside them are taken back. */
+.nav-inner > .logo-area { margin-left: 0 !important; }
+.nav-inner > .nav-right-content { margin-right: -9.5px !important; }
+@media (max-width: 767px) {
+  .nav-inner > .nav-right-content { margin-right: -6.5px !important; }
+}
+
+/* The logo link is not pushed in, so the logo sits on the column's left line. */
+.nav-inner > a:first-child { transform: none !important; }

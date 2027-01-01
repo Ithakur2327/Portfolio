@@ -22,8 +22,6 @@ interface LC {
 }
 interface LCCalDay { date: number; count: number; }
 interface HoveredCell { date: string; count: number; x: number; y: number; }
-interface StatHover { label: string; solved: number; total: number; x: number; y: number; }
-
 type PaletteKey = "tiffany" | "blue" | "green" | "original";
 type HeatLevels = [string, string, string, string, string, string, string];
 interface HeatPalette { label: string; swatch: string; dark: HeatLevels; light: HeatLevels; }
@@ -88,6 +86,36 @@ function Spin({ color }: { color: string }) {
       <div style={{ width: 18, height: 18, borderTop: `2px solid ${color}`, borderRight: "2px solid transparent", borderBottom: "2px solid transparent", borderLeft: "2px solid transparent", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
     </div>
   );
+}
+
+function useCountUp(target: number | null, visible: boolean, duration = 1600) {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (!visible || target === null) {
+      if (!visible) setValue(0);
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+
+    let frame = 0;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min((now - startedAt) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    setValue(0);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, visible, duration]);
+
+  return value;
 }
 
 const LEETCODE_ICON_DATA_URI = "data:image/png;base64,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";
@@ -174,115 +202,23 @@ function PortalTooltip({ hovered, accentColor, label }: {
   );
 }
 
-function StatTooltip({ hovered, accentColor }: { hovered: StatHover | null; accentColor: string }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  if (!mounted || !hovered) return null;
-
-  const { left, arrowOffset } = computeTooltipPosition(hovered.x, 74);
-
-  return createPortal(
-    <div
-      style={{
-        position: "fixed",
-        left,
-        top: hovered.y,
-        transform: "translate(-50%, calc(-100% - 12px))",
-        pointerEvents: "none",
-        zIndex: 2147483647,
-        background: "var(--bg-card)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        border: `1px solid ${accentColor}40`,
-        borderRadius: 11,
-        padding: "8px 13px",
-        minWidth: 66,
-        boxShadow: `0 8px 22px rgba(0,0,0,0.28), 0 0 0 1px ${accentColor}10`,
-        animation: "statChipTooltipPop 0.16s cubic-bezier(0.19,1,0.22,1) forwards",
-        textAlign: "center",
-      }}
-    >
-      <span
-        className="stat-chip-tooltip-arrow"
-        style={{ left: `calc(50% + ${arrowOffset}px)`, borderTopColor: "var(--bg-card)" }}
-      />
-      <span
-        className="stat-chip-tooltip-arrow-border"
-        style={{ left: `calc(50% + ${arrowOffset}px)`, borderTopColor: `${accentColor}40` }}
-      />
-      <div style={{ fontSize: 9, fontWeight: 700, color: accentColor, fontFamily: MONO, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 3 }}>
-        {hovered.label}
-      </div>
-      <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-primary)", fontFamily: MONO, letterSpacing: "-0.03em" }}>
-        {hovered.solved}<span style={{ color: "var(--text-muted)", fontWeight: 500 }}>/{hovered.total}</span>
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-function StatChip({ label, shortLabel, solved, color, bold, onEnter, onLeave }: {
-  label: string;
-  shortLabel?: string;
-  solved: number;
-  color: string;
-  bold?: boolean;
-  onEnter: (e: React.MouseEvent<HTMLDivElement>) => void;
-  onLeave: () => void;
-}) {
-  return (
-    <div
-      className="stat-chip"
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
-      style={{
-        display: "flex",
-        alignItems: "baseline",
-        gap: 2,
-        padding: bold ? "2px 6px" : "2px 5px",
-        borderRadius: 6,
-        background: "var(--bg-secondary)",
-        border: `1px solid ${bold ? `${color}55` : "var(--border)"}`,
-        cursor: "default",
-        transition: "border-color 0.15s ease, transform 0.15s cubic-bezier(0.19,1,0.22,1)",
-        whiteSpace: "nowrap",
-        minWidth: 0,
-      }}
-    >
-      <span className="stat-chip-label" style={{ fontSize: 9, fontWeight: 700, color, fontFamily: MONO, letterSpacing: "-0.02em" }}>
-        {shortLabel ? (
-          <>
-            <span className="stat-chip-label-full">{label}</span>
-            <span className="stat-chip-label-short">{shortLabel}</span>
-          </>
-        ) : label}
-      </span>
-      <span className="stat-chip-value" style={{ fontSize: bold ? 12 : 10, fontWeight: 800, color: "var(--text-primary)", fontFamily: MONO, letterSpacing: "-0.03em" }}>{solved}</span>
-    </div>
-  );
-}
-
-const LC_TOTAL = 3949;
-const GLOBAL_RANK = 150000;
 const MON_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAY_LABELS_LC = ["","Mon","","Wed","","Fri",""];
 
-function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
+function LeetCodeStats({ username = "IThakur09", visible = false }: { username?: string; visible?: boolean }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const [data, setData] = useState<LC | null>(null);
   const [loading, setLoading] = useState(true);
   const [calData, setCalData] = useState<LCCalDay[]>([]);
+  const [data, setData] = useState<LC | null>(null);
   const [lcStatus, setLcStatus] = useState<"loading" | "ok" | "stale" | "error">("loading");
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
-  const [statHover, setStatHover] = useState<StatHover | null>(null);
   const [mounted, setMounted] = useState(false);
   useDismissTooltipOnScroll(setHovered, hovered !== null);
-  useDismissTooltipOnScroll(setStatHover, statHover !== null);
 
   useEffect(() => { setMounted(true); }, []);
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = 2026;
 
   useEffect(() => {
     const cacheKey = `lc-cache:${username}:${currentYear}`;
@@ -322,8 +258,6 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
     };
   }, [username, currentYear]);
 
-  const d = data ?? { easySolved: 0, totalEasy: 947, mediumSolved: 0, totalMedium: 2063, hardSolved: 0, totalHard: 939, totalSolved: 0, ranking: GLOBAL_RANK };
-
   const isTablet = useIsTablet();
   const isLaptopUp = useIsLaptopUp();
   const CELL = isTablet ? 14 : 10, GAP = isTablet ? 4 : 3, STEP = CELL + GAP;
@@ -337,10 +271,9 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
         countMap.set(k, (countMap.get(k) ?? 0) + day.count);
       }
     });
-
     const jan1 = new Date(currentYear, 0, 1);
     const startSun = new Date(jan1); startSun.setDate(startSun.getDate() - startSun.getDay());
-    const today = mounted ? (() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; })() : startSun;
+    const today = mounted ? new Date(currentYear, 11, 31) : startSun;
 
     const lcWeeks: { date: Date; count: number }[][] = [];
     const cur = new Date(startSun);
@@ -357,7 +290,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
 
     const lcMonthLabels: { label: string; col: number }[] = [];
     lcWeeks.forEach((wk, wi) => {
-      if (wk[0].date.getFullYear() !== new Date().getFullYear()) return;
+      if (wk[0].date.getFullYear() !== currentYear) return;
       const lbl = MON_SHORT[wk[0].date.getMonth()];
       const last = lcMonthLabels[lcMonthLabels.length - 1];
       if (!last || last.label !== lbl) {
@@ -376,7 +309,6 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
   c <= 10 ? 5 :
   c <= 15 ? 6 :
   7;
-  const diffColors = { Easy: "#00b8a3", Medium: "#ffc01e", Hard: "#ef4743" };
   const solvedColor = isDark ? "#FFA116" : "#C77600";
 
   const handleCellEnter = useCallback((e: React.MouseEvent<HTMLDivElement>, date: string, count: number) => {
@@ -391,11 +323,10 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
     setHovered(null);
   }, []);
 
-  const handleStatEnter = useCallback((e: React.MouseEvent<HTMLDivElement>, label: string, solved: number, total: number) => {
-    const cr = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setStatHover({ label, solved, total, x: cr.left + cr.width / 2, y: cr.top });
-  }, []);
-  const handleStatLeave = useCallback(() => setStatHover(null), []);
+  const animatedSolved = useCountUp(data?.totalSolved ?? null, visible);
+  const animatedEasy = useCountUp(data?.easySolved ?? null, visible);
+  const animatedMedium = useCountUp(data?.mediumSolved ?? null, visible);
+  const animatedHard = useCountUp(data?.hardSolved ?? null, visible);
 
   const gridContent = useMemo(() => (
     <div style={{ display: "inline-flex", flexDirection: "column", paddingBottom: 4, minWidth: "max-content" }}>
@@ -441,7 +372,6 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <PortalTooltip hovered={hovered} accentColor={solvedColor} label="submissions" />
-      <StatTooltip hovered={statHover} accentColor={statHover?.label === "Total Solved" ? solvedColor : (diffColors as Record<string, string>)[statHover?.label ?? ""] ?? solvedColor} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, flexWrap: isLaptopUp ? "nowrap" : "wrap", gap: 8, minHeight: isLaptopUp ? 56 : undefined }}>
         <a href={`https://leetcode.com/${username}`} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
           <LeetCodeLogo size={34} isDark={isDark} />
@@ -452,7 +382,9 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
         </a>
         <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
           <span style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: MONO }}>Rank</span>
-          <span style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", fontFamily: MONO, letterSpacing: "-0.04em" }}>#{(d.ranking || GLOBAL_RANK).toLocaleString("en-IN")}</span>
+          <span style={{ fontSize: 16, fontWeight: 800, color: "var(--text-primary)", fontFamily: MONO, letterSpacing: "-0.04em" }}>
+            #{(data?.ranking || 150000).toLocaleString("en-IN")}
+          </span>
         </div>
       </div>
       <div style={{ height: 1, background: "var(--border)", marginBottom: 10 }} />
@@ -460,56 +392,29 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
       {loading ? <Spin color="#FFA116" /> : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <div className="lc-header-stats" style={{ display: "flex", alignItems: "center", flexWrap: "nowrap", gap: 8, marginBottom: 4, minWidth: 0, minHeight: isLaptopUp ? 56 : undefined }}>
-            <span className="lc-activity-label" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, flexShrink: 0, minWidth: 0, whiteSpace: "nowrap" }}>{currentYear}<span className="lc-activity-word"> activity</span> <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>{lcStatus === "error" ? "· unavailable" : lcStatus === "stale" ? "· cached" : "—"}</span></span>
-            <div className="lc-header-stats-chips" style={{ display: "flex", alignItems: "center", gap: isLaptopUp ? 3 : 4, flexWrap: "nowrap", minWidth: 0, flex: "1 1 auto", justifyContent: "flex-end", overflow: "hidden", paddingRight: isLaptopUp ? 12 : 6 }}>
-              <div
-                className="lc-solved-box"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "0 4px",
-                  gap: 2,
-                  borderRadius: 7,
-                  flexShrink: 1,
-                  minWidth: 0,
-                }}
-              >
-                <StatChip
-                  label="Solved" solved={d.totalSolved} color={solvedColor} bold
-                  onEnter={e => handleStatEnter(e, "Total Solved", d.totalSolved, LC_TOTAL)}
-                  onLeave={handleStatLeave}
-                />
+            <span className="lc-activity-label" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, flexShrink: 0, minWidth: 0, whiteSpace: "nowrap" }}>
+              Submissions <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>{lcStatus === "error" ? "· unavailable" : lcStatus === "stale" ? "· cached" : ""}</span>
+            </span>
+            {data && (
+              <div className="lc-header-stats-chips" style={{ display: "flex", alignItems: "center", gap: isLaptopUp ? 3 : 4, marginLeft: "auto", minWidth: 0, flexWrap: "nowrap" }}>
+                <div className="lc-solved-box" style={{ display: "flex", alignItems: "center", gap: 3, borderRadius: 7, padding: "2px 5px", border: `1px solid ${solvedColor}55`, whiteSpace: "nowrap" }}>
+                  <span style={{ fontSize: 9, color: solvedColor, fontFamily: MONO, fontWeight: 700 }}>Solved</span>
+                  <span style={{ fontSize: 12, color: "var(--text-primary)", fontFamily: MONO, fontWeight: 800 }}>{animatedSolved.toLocaleString("en-IN")}</span>
+                </div>
+                <div className="lc-emh-box" style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "nowrap" }}>
+                  {([
+                    ["Easy", animatedEasy, "#00b8a3"],
+                    ["Medium", animatedMedium, "#ffc01e"],
+                    ["Hard", animatedHard, "#ef4743"],
+                  ] as [string, number, string][]).map(([label, value, color]) => (
+                    <div key={label} className="stat-chip" style={{ display: "flex", alignItems: "center", gap: 3, borderRadius: 6, padding: "2px 5px", border: "1px solid var(--border)", whiteSpace: "nowrap" }}>
+                      <span className="stat-chip-label" style={{ fontSize: 9, color, fontFamily: MONO, fontWeight: 700 }}>{label}</span>
+                      <span className="stat-chip-value" style={{ fontSize: 10, color: "var(--text-primary)", fontFamily: MONO, fontWeight: 800 }}>{value.toLocaleString("en-IN")}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div
-                className="lc-emh-box"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 3,
-                  flexWrap: "nowrap",
-                  padding: "0 4px",
-                  borderRadius: 7,
-                  flexShrink: 1,
-                  minWidth: 0,
-                }}
-              >
-                <StatChip
-                  label="Easy" shortLabel="E" solved={d.easySolved} color={diffColors.Easy}
-                  onEnter={e => handleStatEnter(e, "Easy", d.easySolved, d.totalEasy)}
-                  onLeave={handleStatLeave}
-                />
-                <StatChip
-                  label="Medium" shortLabel="M" solved={d.mediumSolved} color={diffColors.Medium}
-                  onEnter={e => handleStatEnter(e, "Medium", d.mediumSolved, d.totalMedium)}
-                  onLeave={handleStatLeave}
-                />
-                <StatChip
-                  label="Hard" shortLabel="H" solved={d.hardSolved} color={diffColors.Hard}
-                  onEnter={e => handleStatEnter(e, "Hard", d.hardSolved, d.totalHard)}
-                  onLeave={handleStatLeave}
-                />
-              </div>
-            </div>
+            )}
           </div>
           <div
             className="heatmap-scroll"
@@ -533,29 +438,7 @@ function LeetCodeStats({ username = "IThakur09" }: { username?: string }) {
 const MONTHS_GH = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYS_GH = ["","Mon","","Wed","","Fri",""];
 
-function StarIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.7l1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function useGithubStars(username: string) {
-  const [stars, setStars] = useState<number | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/api/github-stats?username=${encodeURIComponent(username)}`, { signal: controller.signal })
-      .then(response => (response.ok ? response.json() : Promise.reject(new Error("github-stats"))))
-      .then((data: { stars: number }) => setStars(data.stars))
-      .catch(() => setStars(null));
-    return () => controller.abort();
-  }, [username]);
-  return stars;
-}
-
-function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
-  const stars = useGithubStars(username);
+function GitHubGraph({ username = "Ithakur2327", visible = false }: { username?: string; visible?: boolean }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [weeks, setWeeks] = useState<Week[]>([]);
@@ -565,7 +448,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   useDismissTooltipOnScroll(setHovered, hovered !== null);
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = 2026;
 
   useEffect(() => {
     (async () => {
@@ -584,7 +467,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
           if (!cYear.length) continue;
           const tot = cYear.reduce((a, b) => a + b.count, 0);
           setTotal(tot);
-          const today = new Date(); today.setHours(0,0,0,0);
+          const today = new Date(currentYear,11,31);
           const jan1 = new Date(currentYear,0,1);
           const startSun = new Date(jan1); startSun.setDate(startSun.getDate() - startSun.getDay());
           const dateMap = new Map(cYear.map(x => [x.date, x.count]));
@@ -604,7 +487,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
           return;
         } catch { }
       }
-      const today = new Date(); today.setHours(0,0,0,0);
+      const today = new Date(currentYear,11,31);
       const jan1 = new Date(currentYear,0,1);
       const startSun = new Date(jan1); startSun.setDate(startSun.getDate() - startSun.getDay());
       const ws: Week[] = [];
@@ -635,6 +518,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
   const isLaptopUp = useIsLaptopUp();
   const CELL = isTablet ? 14 : 10, GAP = isTablet ? 4 : 3, STEP = CELL + GAP;
   const contribColor = isDark ? "#ffffff" : "#000000";
+  const animatedTotal = useCountUp(total, visible);
 
   const handleCellEnter = useCallback((e: React.MouseEvent<HTMLDivElement>, date: string, count: number) => {
     const el = e.currentTarget as HTMLElement;
@@ -713,8 +597,8 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
         </a>
         {isLive && total !== null && total > 0 ? (
           <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 20, fontWeight: 800, color: contribColor, fontFamily: MONO, letterSpacing: "-0.05em", lineHeight: 1 }}>{total.toLocaleString("en-IN")}</div>
-            <div style={{ fontSize: 9, color: "var(--text-muted)", fontFamily: MONO, marginTop: 2 }}>contributions this year</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: contribColor, fontFamily: MONO, letterSpacing: "-0.05em", lineHeight: 1 }}>{animatedTotal.toLocaleString("en-IN")}</div>
+            <div style={{ fontSize: 9, color: "var(--text-muted)", fontFamily: MONO, marginTop: 2 }}>contributions</div>
           </div>
         ) : !loading ? (
           <a href={`https://github.com/${username}`} target="_blank" rel="noreferrer" style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: MONO, textDecoration: "none", opacity: 0.7 }}>View on GitHub ↗</a>
@@ -725,13 +609,7 @@ function GitHubGraph({ username = "Ithakur2327" }: { username?: string }) {
       {loading ? <Spin color="#FFA116" /> : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-primary)", fontFamily: MONO, marginBottom: 4, minHeight: isLaptopUp ? 56 : undefined, display: "flex", alignItems: "center" }}>
-            <span>{isLive ? `${currentYear} contributions` : `${currentYear} activity (preview)`}</span>
-            {stars !== null && (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 10, color: "var(--text-primary)" }}>
-                <StarIcon size={11} />
-                {stars.toLocaleString("en-IN")} stars
-              </span>
-            )}
+            <span>{isLive ? "Contributions" : "Activity (preview)"}</span>
           </div>
           <div
             className="heatmap-scroll"
@@ -872,7 +750,7 @@ function SlideIndicator() {
 }
 
 export function StatsSection() {
-  const { ref: statsRef, revealClass } = useReveal(0.15);
+  const { ref: statsRef, revealClass, visible } = useReveal<HTMLElement>(0.15, true);
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [palettes, setPalettes] = useState<Record<"dark" | "light", PaletteKey>>(DEFAULT_HEAT_PALETTES);
@@ -1143,10 +1021,10 @@ export function StatsSection() {
               } as React.CSSProperties}
             >
               <div className="stat-card-3d">
-                <GitHubGraph username="Ithakur2327" />
+                <GitHubGraph username="Ithakur2327" visible={visible} />
               </div>
               <div className="stat-card-3d">
-                <LeetCodeStats username="IThakur09" />
+                <LeetCodeStats username="IThakur09" visible={visible} />
               </div>
             </div>
           </div>
