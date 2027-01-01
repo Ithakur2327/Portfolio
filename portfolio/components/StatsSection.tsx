@@ -22,6 +22,7 @@ interface LC {
 }
 interface LCCalDay { date: number; count: number; }
 interface HoveredCell { date: string; count: number; x: number; y: number; }
+interface StatHover { label: string; solved: number; total: number; x: number; y: number; }
 type PaletteKey = "tiffany" | "blue" | "green" | "original";
 type HeatLevels = [string, string, string, string, string, string, string];
 interface HeatPalette { label: string; swatch: string; dark: HeatLevels; light: HeatLevels; }
@@ -90,12 +91,15 @@ function Spin({ color }: { color: string }) {
 
 function useCountUp(target: number | null, visible: boolean, duration = 1600) {
   const [value, setValue] = useState(0);
+  const hasRun = useRef(false);
 
   useEffect(() => {
-    if (!visible || target === null) {
-      if (!visible) setValue(0);
+    if (!visible || target === null) return;
+    if (hasRun.current) {
+      setValue(target);
       return;
     }
+    hasRun.current = true;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setValue(target);
@@ -202,6 +206,84 @@ function PortalTooltip({ hovered, accentColor, label }: {
   );
 }
 
+function StatTooltip({ hovered, accentColor }: { hovered: StatHover | null; accentColor: string }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted || !hovered) return null;
+
+  const { left, arrowOffset } = computeTooltipPosition(hovered.x, 74);
+  return createPortal(
+    <div
+      style={{
+        position: "fixed",
+        left,
+        top: hovered.y,
+        transform: "translate(-50%, calc(-100% - 12px))",
+        pointerEvents: "none",
+        zIndex: 2147483647,
+        background: "var(--bg-card)",
+        border: `1px solid ${accentColor}40`,
+        borderRadius: 11,
+        padding: "8px 13px",
+        minWidth: 66,
+        boxShadow: `0 8px 22px rgba(0,0,0,0.28), 0 0 0 1px ${accentColor}10`,
+        animation: "statChipTooltipPop 0.16s cubic-bezier(0.19,1,0.22,1) forwards",
+        textAlign: "center",
+      }}
+    >
+      <span className="stat-chip-tooltip-arrow" style={{ left: `calc(50% + ${arrowOffset}px)`, borderTopColor: "var(--bg-card)" }} />
+      <span className="stat-chip-tooltip-arrow-border" style={{ left: `calc(50% + ${arrowOffset}px)`, borderTopColor: `${accentColor}40` }} />
+      <div style={{ fontSize: 9, fontWeight: 700, color: accentColor, fontFamily: MONO, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 3 }}>
+        {hovered.label}
+      </div>
+      <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-primary)", fontFamily: MONO, letterSpacing: "-0.03em" }}>
+        {hovered.solved.toLocaleString("en-IN")}<span style={{ color: "var(--text-muted)", fontWeight: 500 }}>/{hovered.total.toLocaleString("en-IN")}</span>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function StatChip({ label, shortLabel, solved, color, onEnter, onLeave, bold = false }: {
+  label: string;
+  shortLabel?: string;
+  solved: number;
+  color: string;
+  bold?: boolean;
+  onEnter: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onLeave: () => void;
+}) {
+  return (
+    <div
+      className="stat-chip"
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 3,
+        borderRadius: 6,
+        padding: bold ? "2px 6px" : "2px 5px",
+        border: `1px solid ${bold ? `${color}55` : "var(--border)"}`,
+        whiteSpace: "nowrap",
+        cursor: "default",
+      }}
+    >
+      <span className="stat-chip-label" style={{ fontSize: 9, color, fontFamily: MONO, fontWeight: 700 }}>
+        {shortLabel ? (
+          <>
+            <span className="stat-chip-label-full">{label}</span>
+            <span className="stat-chip-label-short">{shortLabel}</span>
+          </>
+        ) : label}
+      </span>
+      <span className="stat-chip-value" style={{ fontSize: bold ? 12 : 10, color: "var(--text-primary)", fontFamily: MONO, fontWeight: 800 }}>
+        {solved.toLocaleString("en-IN")}
+      </span>
+    </div>
+  );
+}
+
 const MON_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAY_LABELS_LC = ["","Mon","","Wed","","Fri",""];
 
@@ -213,8 +295,10 @@ function LeetCodeStats({ username = "IThakur09", visible = false }: { username?:
   const [data, setData] = useState<LC | null>(null);
   const [lcStatus, setLcStatus] = useState<"loading" | "ok" | "stale" | "error">("loading");
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
+  const [statHover, setStatHover] = useState<StatHover | null>(null);
   const [mounted, setMounted] = useState(false);
   useDismissTooltipOnScroll(setHovered, hovered !== null);
+  useDismissTooltipOnScroll(setStatHover, statHover !== null);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -323,6 +407,12 @@ function LeetCodeStats({ username = "IThakur09", visible = false }: { username?:
     setHovered(null);
   }, []);
 
+  const handleStatEnter = useCallback((e: React.MouseEvent<HTMLDivElement>, label: string, solved: number, total: number) => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setStatHover({ label, solved, total, x: rect.left + rect.width / 2, y: rect.top });
+  }, []);
+  const handleStatLeave = useCallback(() => setStatHover(null), []);
+
   const animatedSolved = useCountUp(data?.totalSolved ?? null, visible);
   const animatedEasy = useCountUp(data?.easySolved ?? null, visible);
   const animatedMedium = useCountUp(data?.mediumSolved ?? null, visible);
@@ -372,6 +462,10 @@ function LeetCodeStats({ username = "IThakur09", visible = false }: { username?:
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <PortalTooltip hovered={hovered} accentColor={solvedColor} label="submissions" />
+      <StatTooltip
+        hovered={statHover}
+        accentColor={statHover?.label === "Total Solved" ? solvedColor : (statHover?.label === "Easy" ? "#00b8a3" : statHover?.label === "Medium" ? "#ffc01e" : "#ef4743")}
+      />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, flexWrap: isLaptopUp ? "nowrap" : "wrap", gap: 8, minHeight: isLaptopUp ? 56 : undefined }}>
         <a href={`https://leetcode.com/${username}`} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
           <LeetCodeLogo size={34} isDark={isDark} />
@@ -397,21 +491,32 @@ function LeetCodeStats({ username = "IThakur09", visible = false }: { username?:
             </span>
             {data && (
               <div className="lc-header-stats-chips" style={{ display: "flex", alignItems: "center", gap: isLaptopUp ? 3 : 4, marginLeft: "auto", minWidth: 0, flexWrap: "nowrap" }}>
-                <div className="lc-solved-box" style={{ display: "flex", alignItems: "center", gap: 3, borderRadius: 7, padding: "2px 5px", border: `1px solid ${solvedColor}55`, whiteSpace: "nowrap" }}>
-                  <span style={{ fontSize: 9, color: solvedColor, fontFamily: MONO, fontWeight: 700 }}>Solved</span>
-                  <span style={{ fontSize: 12, color: "var(--text-primary)", fontFamily: MONO, fontWeight: 800 }}>{animatedSolved.toLocaleString("en-IN")}</span>
+                <div className="lc-solved-box">
+                  <StatChip
+                    label="Solved"
+                    solved={animatedSolved}
+                    color={solvedColor}
+                    bold
+                    onEnter={e => handleStatEnter(e, "Total Solved", data.totalSolved, 3949)}
+                    onLeave={handleStatLeave}
+                  />
                 </div>
                 <div className="lc-emh-box" style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "nowrap" }}>
-                  {([
-                    ["Easy", animatedEasy, "#00b8a3"],
-                    ["Medium", animatedMedium, "#ffc01e"],
-                    ["Hard", animatedHard, "#ef4743"],
-                  ] as [string, number, string][]).map(([label, value, color]) => (
-                    <div key={label} className="stat-chip" style={{ display: "flex", alignItems: "center", gap: 3, borderRadius: 6, padding: "2px 5px", border: "1px solid var(--border)", whiteSpace: "nowrap" }}>
-                      <span className="stat-chip-label" style={{ fontSize: 9, color, fontFamily: MONO, fontWeight: 700 }}>{label}</span>
-                      <span className="stat-chip-value" style={{ fontSize: 10, color: "var(--text-primary)", fontFamily: MONO, fontWeight: 800 }}>{value.toLocaleString("en-IN")}</span>
-                    </div>
-                  ))}
+                  <StatChip
+                    label="Easy" shortLabel="E" solved={animatedEasy} color="#00b8a3"
+                    onEnter={e => handleStatEnter(e, "Easy", data.easySolved, data.totalEasy)}
+                    onLeave={handleStatLeave}
+                  />
+                  <StatChip
+                    label="Medium" shortLabel="M" solved={animatedMedium} color="#ffc01e"
+                    onEnter={e => handleStatEnter(e, "Medium", data.mediumSolved, data.totalMedium)}
+                    onLeave={handleStatLeave}
+                  />
+                  <StatChip
+                    label="Hard" shortLabel="H" solved={animatedHard} color="#ef4743"
+                    onEnter={e => handleStatEnter(e, "Hard", data.hardSolved, data.totalHard)}
+                    onLeave={handleStatLeave}
+                  />
                 </div>
               </div>
             )}
@@ -803,18 +908,20 @@ export function StatsSection() {
         .stat-chip-label-short { display: none; }
         .stat-chip-label-full { display: inline; }
         ${mq.mobile} {
-          .stat-chip { padding: 2px 4px !important; gap: 2px !important; min-width: 0; }
+          .stat-chip { padding: 2px 4px !important; gap: 2px !important; min-width: 0; flex-shrink: 0; }
           .stat-chip-label { font-size: 8.5px !important; white-space: nowrap; }
           .stat-chip-value { font-size: 9px !important; }
-          .lc-header-stats { flex-wrap: wrap !important; }
-          .lc-activity-label { flex: 1 0 100%; }
+          .stat-chip-label-full { display: none; }
+          .stat-chip-label-short { display: inline; }
+          .lc-header-stats { flex-wrap: nowrap !important; gap: 4px !important; }
+          .lc-activity-label { flex: 0 1 auto; }
           .lc-header-stats-chips {
-            flex: 1 1 100% !important; justify-content: flex-start !important;
-            flex-wrap: wrap !important; gap: 4px !important;
+            flex: 1 1 auto !important; justify-content: flex-end !important;
+            flex-wrap: nowrap !important; gap: 3px !important;
             overflow: visible !important; padding-right: 0 !important;
           }
           .lc-solved-box { flex: 0 0 auto !important; }
-          .lc-emh-box { flex: 0 1 auto !important; flex-wrap: wrap !important; }
+          .lc-emh-box { flex: 0 0 auto !important; flex-wrap: nowrap !important; gap: 3px !important; }
         }
 
         @keyframes lcPulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
@@ -987,7 +1094,8 @@ export function StatsSection() {
         .stat-chip-label, .stat-chip-value { font-size: 9.5px !important; }
         .lc-solved-box, .lc-emh-box { padding: 1px 4px !important; gap: 2px !important; }
         @media (max-width: 380px) {
-          .lc-header-stats, .lc-header-stats-chips { flex-wrap: wrap !important; }
+          .lc-header-stats, .lc-header-stats-chips { flex-wrap: nowrap !important; }
+          .lc-emh-box { flex-wrap: nowrap !important; }
         }
         @media (max-width: 430px) {
           .lc-activity-word { display: none !important; }
@@ -996,7 +1104,8 @@ export function StatsSection() {
           .stat-chip-label, .stat-chip-value { font-size: 9px !important; }
         }
         @media (max-width: 360px) {
-          .lc-header-stats, .lc-header-stats-chips { flex-wrap: wrap !important; }
+          .lc-header-stats, .lc-header-stats-chips { flex-wrap: nowrap !important; }
+          .lc-emh-box { flex-wrap: nowrap !important; }
         }
         @media (max-width: 767px) {
           .about-panels {
@@ -1007,7 +1116,7 @@ export function StatsSection() {
             flex: 0 0 auto !important; width: 100% !important; min-width: 0 !important; scroll-snap-align: none !important;
           }
           .stat-chip-label, .stat-chip-value { font-size: 10px !important; }
-          .lc-solved-box, .lc-emh-box { padding: 2px 4px !important; gap: 3px !important; flex-wrap: wrap !important; }
+          .lc-solved-box, .lc-emh-box { padding: 2px 4px !important; gap: 3px !important; flex-wrap: nowrap !important; }
         }
       `}</style>
       <section id="stats" ref={statsRef} className={revealClass}>
