@@ -23,7 +23,7 @@ export type Rect = { left: number; top: number; width: number; height: number };
 export function useMorphTier(): "phone" | "morph" {
   const [tier, setTier] = useState<"phone" | "morph">("morph");
   useEffect(() => {
-    const query = window.matchMedia(`(min-width: ${BP.tabletMin}px)`);
+    const query = window.matchMedia("(min-width: 1024px)");
     const sync = () => setTier(query.matches ? "morph" : "phone");
     sync();
     query.addEventListener("change", sync);
@@ -288,7 +288,7 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, lite = f
     animate: { opacity: closing ? 0 : 1 },
     transition: { duration: closing ? 0.12 : 0.25, delay: closing ? 0 : 0.12 },
   };
-  const panelClass = ["pj-panel", "pj-panel--morph", closing ? "pj-panel--closing" : "", collapsed ? "pj-panel--collapsed" : ""]
+  const panelClass = ["pj-panel", "pj-panel--morph", lite ? "pj-panel--lite" : "", closing ? "pj-panel--closing" : "", collapsed ? "pj-panel--collapsed" : ""]
     .filter(Boolean)
     .join(" ");
   const panelStyle =
@@ -309,6 +309,51 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, lite = f
           if (collapsed) onExitedRef.current();
         }}
       >
+        {lite ? (
+          <>
+            <div className="pj-left">
+              <div className="pj-media">
+                <Image src={proj.img} alt={proj.name} fill sizes="100vw" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
+              </div>
+              <div className="pj-actions">
+                <motion.a {...contentFade} href={proj.github} target="_blank" rel="noreferrer" className="pj-gh">
+                  <GithubIcon size={16} />
+                  <span>View on GitHub</span>
+                </motion.a>
+                <button
+                  ref={closeRef}
+                  type="button"
+                  onClick={() => onCloseRef.current()}
+                  aria-label="Close"
+                  className="pj-icon-btn"
+                  style={{ opacity: closing ? 0 : 1, transition: "opacity 0.12s ease" }}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+            </div>
+            <div className="pj-right">
+              <div className="pj-head">
+                <h2 className="pj-title">{proj.name}</h2>
+              </div>
+              <div className="pj-scroll">
+                <p className="pj-desc">{proj.description}</p>
+                <motion.span {...contentFade} className="pj-meta">Created: {proj.year}</motion.span>
+                {proj.features.length > 0 && (
+                  <motion.div {...contentFade} className="pj-stack">
+                    <span className="pj-label">Features</span>
+                    <ProjectFeatures features={proj.features} />
+                  </motion.div>
+                )}
+                <motion.div {...contentFade} className="pj-stack">
+                  <span className="pj-label">Stack</span>
+                  <ProjectChips tags={proj.tags} isDark={isDark} />
+                </motion.div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
         <div className="pj-left">
           <motion.div layoutId={`image-${proj.name}`} className="pj-media">
             <Image src={proj.img} alt={proj.name} fill sizes="440px" unoptimized={proj.img.endsWith(".svg")} className="pj-img" />
@@ -351,6 +396,8 @@ export function DesktopProjectPanel({ proj, closing, collapsed, source, lite = f
             </motion.div>
           )}
         </div>
+          </>
+        )}
       </motion.div>
     </div>,
     document.body,
@@ -442,7 +489,7 @@ export function ProjectStyles() {
         background: #060708; border: 1px solid #121419;
       }
       .pc-card:focus-visible { border-color: var(--accent-line); }
-      .pc-card:hover { border-color: var(--accent-line); box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
+      .pc-card:hover { box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
       html.light .pc-card { background: #e9eaee; border-color: #d4d6dc; }
       .pc-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #121212; }
       html.light .pc-frame { background: rgba(0,0,0,0.05); }
@@ -518,6 +565,12 @@ export function ProjectStyles() {
       .pj-panel--collapsed .pj-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
       .pj-panel--collapsed .pj-desc { padding: 0 3px 4px; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
       html:not(.light) .pj-panel { background: #060708; border-color: #121419; }
+      .pj-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+      .pj-panel--lite .pj-left, .pj-panel--lite .pj-right { overflow: hidden; }
+      .pj-panel--lite .pj-scroll { scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; }
+      .pj-panel--lite .pj-scroll::-webkit-scrollbar { display: block; width: 2px; height: 0; }
+      .pj-panel--lite .pj-scroll::-webkit-scrollbar-track { background: transparent; }
+      .pj-panel--lite .pj-scroll::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 2px; }
       .pj-left, .pj-right { overscroll-behavior: contain; }
       .pj-overlay--blur { backdrop-filter: blur(10px) saturate(115%); -webkit-backdrop-filter: blur(10px) saturate(115%); }
     `}</style>

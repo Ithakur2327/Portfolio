@@ -69,7 +69,6 @@ function hubBind() {
     hubSchedule();
   };
   document.documentElement.addEventListener("mouseleave", off);
-  window.addEventListener("scroll", off, { passive: true });
 }
 
 export function DotField({ interactive = true }: { interactive?: boolean }) {

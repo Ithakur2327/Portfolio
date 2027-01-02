@@ -475,6 +475,7 @@ export function Snowfall() {
       return false;
     };
 
+    let lastDrawTime = 0;
     const animate = (time: number) => {
       animationFrame = window.requestAnimationFrame(animate);
       if (document.hidden) {
@@ -483,6 +484,8 @@ export function Snowfall() {
       }
 
       const scrolling = time < scrollPauseUntil;
+      if (scrolling && previousTime && time - lastDrawTime < 34) return;
+      lastDrawTime = time;
       const delta = previousTime ? Math.min((time - previousTime) / 1000, MAX_FRAME_DELTA) : 0;
       previousTime = time;
       if (!scrolling && (surfacesDirty || time - lastSurfaceRefresh > SURFACE_REFRESH_MS)) {
