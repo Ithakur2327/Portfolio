@@ -196,7 +196,7 @@ a, button, [role="button"] {
 }
 
 :root {
-  --content-width: 850px;
+  --content-width: 800px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
