@@ -1,65 +1,15 @@
 "use client";
+
 import { useEffect, useState } from "react";
-import StrokeText from "./StrokeText";
-import { DotJoin } from "./DotBackground";
+import { DotField, DotJoin } from "./DotBackground";
 import { usePdfModal } from "./PdfViewerModal";
 import { HeroActionButtons } from "./HeroActionButtons";
 import { SocialRow } from "./ui/SocialRow";
 import { mq } from "@/lib/breakpoints";
-import { whenIdle } from "@/lib/idle";
 
 const NAME = "Indresh Thakur";
-const NAME_REPLAY_SECONDS = 120; // the name re-draws itself every 2 minutes
-const NAME_PLAY_ON_LOAD = true; // false → first draw happens only after the first 2 minutes
-
-/**
- * The h1's text, drawn with the StrokeText outline animation and drawn again
- * every 2 minutes. Same font / size / baseline as plain text, so nothing shifts.
- * On the very first visit it waits until the intro has finished.
- */
-function AnimatedName() {
-  const [mounted, setMounted] = useState(false);
-  const [hold, setHold] = useState(false);
-
-  useEffect(() => {
-    const intro = document.documentElement.classList.contains("intro-active");
-    setHold(intro);
-    // mount the SVG once the browser is idle (≤ 0.25s), never inside the hydration task
-    const cancel = whenIdle(() => setMounted(true), 250);
-    if (!intro) return cancel;
-    const done = () => setHold(false);
-    window.addEventListener("intro:complete", done, { once: true });
-    if (!document.documentElement.classList.contains("intro-active")) done();
-    return () => {
-      cancel();
-      window.removeEventListener("intro:complete", done);
-    };
-  }, []);
-
-  // Server HTML + first paint: the real text (for SEO / no-JS), kept invisible so
-  // there is never a flash of plain text right before the drawing starts.
-  if (!mounted) return <span className="name-plain">{NAME}</span>;
-
-  return (
-    <StrokeText
-      text={NAME}
-      fluid
-      hold={hold}
-      fontSize={100}
-      fontFamily="inherit"
-      fontWeight="inherit"
-      letterSpacing={2}
-      strokeColor="#0abab5"
-      strokeWidth={2}
-      dashScale={4}
-      drawDuration={1.6}
-      fillDelay={0.2}
-      stagger={0.05}
-      startDelay={NAME_PLAY_ON_LOAD ? 0 : NAME_REPLAY_SECONDS}
-      replayEvery={NAME_REPLAY_SECONDS}
-    />
-  );
-}
+const EMAIL = "ithakur2327@gmail.com";
+const CW = "var(--content-width-inset)";
 
 const SENTENCES = [
   "AI Software Engineer",
@@ -92,60 +42,59 @@ function FlipSentences() {
   );
 }
 
-/* ── Live IST time: the digits and the analog watch both follow the clock ── */
+/* ── Clock: India Standard Time. The watch and the digits follow it. ── */
 
-// India has no daylight saving time, so a fixed +05:30 offset is exact.
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000; // India has no daylight saving time
 
 type IstTime = { h: number; m: number; s: number };
 
+/** The current IST time, read on each second so the second hand ticks cleanly. */
 function useIstTime(): IstTime | null {
   const [time, setTime] = useState<IstTime | null>(null);
   useEffect(() => {
-    const tick = () => {
+    const read = () => {
       const d = new Date(Date.now() + IST_OFFSET_MS);
       setTime({ h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds() });
     };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
+    read();
+    let interval = 0;
+    const align = window.setTimeout(() => {
+      read();
+      interval = window.setInterval(read, 1000);
+    }, 1000 - (Date.now() % 1000));
+    return () => {
+      window.clearTimeout(align);
+      if (interval) window.clearInterval(interval);
+    };
   }, []);
   return time;
 }
 
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** A watch face whose hands sit at the current IST time. */
+/** A black watch face with white hands and a tiffany second hand. The colours follow the theme. */
 function AnalogClock({ time }: { time: IstTime | null }) {
   const hour = time ? ((time.h % 12) + time.m / 60) * 30 : 0;
   const minute = time ? (time.m + time.s / 60) * 6 : 0;
   const second = time ? time.s * 6 : 0;
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      shapeRendering="geometricPrecision"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9.5" />
+    <svg className="clock" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" shapeRendering="geometricPrecision">
+      <circle className="clock-face" cx="12" cy="12" r="11" />
+      <circle className="clock-rim" cx="12" cy="12" r="10.3" />
       {[0, 90, 180, 270].map(a => (
-        <line key={a} x1="12" y1="3.6" x2="12" y2="5" strokeWidth={1.6} transform={`rotate(${a} 12 12)`} />
+        <line key={a} className="clock-tick" x1="12" y1="3.4" x2="12" y2="4.9" transform={`rotate(${a} 12 12)`} />
       ))}
-      <line x1="12" y1="12" x2="12" y2="7.2" strokeWidth={2.2} transform={`rotate(${hour} 12 12)`} />
-      <line x1="12" y1="12" x2="12" y2="4.6" transform={`rotate(${minute} 12 12)`} />
-      <line x1="12" y1="12" x2="12" y2="5.6" stroke="#0abab5" strokeWidth={1} transform={`rotate(${second} 12 12)`} />
-      <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <line className="clock-hour" x1="12" y1="12" x2="12" y2="6.9" transform={`rotate(${hour} 12 12)`} />
+      <line className="clock-minute" x1="12" y1="12" x2="12" y2="4.2" transform={`rotate(${minute} 12 12)`} />
+      <line className="clock-second" x1="12" y1="13.8" x2="12" y2="3.2" transform={`rotate(${second} 12 12)`} />
+      <circle className="clock-pin" cx="12" cy="12" r="1.3" />
     </svg>
   );
 }
 
+/* ── Info rows ── */
+
 function IBox({ color, children }: { color?: string; children: React.ReactNode }) {
-  const iconColor = color ?? "var(--text-primary)";
   return (
     <div
       className="h-info-icon"
@@ -157,7 +106,7 @@ function IBox({ color, children }: { color?: string; children: React.ReactNode }
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: iconColor,
+        color: color ?? "var(--text-primary)",
         flexShrink: 0,
       }}
     >
@@ -170,47 +119,24 @@ function Row({
   icon,
   href,
   newTab,
-  onClick,
   children,
 }: {
   icon: React.ReactNode;
   href?: string;
   newTab?: boolean;
-  onClick?: () => void;
   children: React.ReactNode;
 }) {
   const base: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
     gap: 14,
+    minWidth: 0,
     fontFamily: "'Geist Mono',monospace",
     fontSize: 15,
     fontWeight: 600,
     color: "var(--text-primary)",
     textDecoration: "none",
   };
-  if (onClick)
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className="hero-link-hover"
-        style={{
-          ...base,
-          cursor: "pointer",
-          transition: "opacity 0.15s",
-          background: "none",
-          border: "none",
-          padding: 0,
-          font: "inherit",
-          textAlign: "left",
-          width: "100%",
-        }}
-      >
-        {icon}
-        <span style={{ borderBottom: "1px solid rgba(128,128,128,0.2)" }}>{children}</span>
-      </button>
-    );
   if (href)
     return (
       <a
@@ -221,7 +147,7 @@ function Row({
         style={{ ...base, cursor: "pointer", transition: "opacity 0.15s" }}
       >
         {icon}
-        <span style={{ borderBottom: "1px solid rgba(128,128,128,0.2)" }}>{children}</span>
+        <span style={{ borderBottom: "1px solid var(--line)", overflowWrap: "anywhere" }}>{children}</span>
       </a>
     );
   return (
@@ -259,13 +185,8 @@ function VerifiedBadge({ className }: { className?: string }) {
   );
 }
 
-const CW = "var(--content-width-inset)";
-
 export function HeroSection({ avatarVersion, children }: { avatarVersion?: string; children?: React.ReactNode } = {}) {
   const { openPdf } = usePdfModal();
-
-  const BG = "var(--bg-base)";
-  const B = "1px solid var(--border)";
   const av = avatarVersion ? `?v=${avatarVersion}` : "";
 
   return (
@@ -291,99 +212,104 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
           .clock-colon { animation:none; }
         }
 
-        .subtitle-shine {
-          background: linear-gradient(
-            100deg,
-            var(--text-muted) 32%,
-            var(--text-secondary) 44%,
-            var(--text-primary) 50%,
-            var(--text-secondary) 56%,
-            var(--text-muted) 68%
-          );
-          background-size: 220% auto;
-          background-repeat: no-repeat;
-          background-color: var(--text-muted);
-          -webkit-background-clip: text;
-          background-clip: text;
-          color: transparent;
-          font-weight: 600;
-          animation: shimmer 3.4s ease-in-out 1 reverse forwards;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .subtitle-shine { animation: none; }
-        }
+        /* The watch: black face and white hands in dark, the reverse in light. */
+        .clock-face { fill:#000; }
+        .clock-rim { fill:none; stroke:rgba(255,255,255,0.35); stroke-width:1; }
+        .clock-tick { stroke:#fff; stroke-width:1.1; stroke-linecap:round; }
+        .clock-hour, .clock-minute { stroke:#fff; stroke-width:1.8; stroke-linecap:round; }
+        .clock-second { stroke:#0abab5; stroke-width:0.8; stroke-linecap:round; }
+        .clock-pin { fill:#0abab5; }
+        html.light .clock-face { fill:#fff; }
+        html.light .clock-rim { stroke:rgba(0,0,0,0.35); }
+        html.light .clock-tick, html.light .clock-hour, html.light .clock-minute { stroke:#000; }
 
-        /* Rule under the avatar box. */
-        .hero-profile-rule {
-          position: relative;
-          left: 50%;
-          margin-left: -50vw;
-          width: 100vw;
-          height: 1px;
-          background: var(--border);
-        }
+        /* The subtitle is solid, high-contrast text in both themes. */
+        .subtitle-shine { color: var(--text-primary); font-weight: 600; }
 
-        /* ── Profile: avatar, name and the full-width rule above it ── */
+        /* ── Profile. The avatar is as tall as the profile. The name sits on the divider,
+           the divider starts at the ring's edge, and the rule below touches the ring. ── */
         .h-profile {
-          display: flex;
-          flex-direction: row;
-          align-items: stretch;
-          overflow: hidden;
-          min-height: 140px;
-          --h-avatar-w: 121px;
-        }
-        .h-full-divider { width: 100%; }
-
-        .h-avatar {
-          width: 120px;
-          min-width: 120px;
-          height: 120px;
-          min-height: 120px;
+          --avatar-d: clamp(132px, 12vw, 166px);
+          --pop: 0px;
           position: relative;
-          align-self: center;
-          flex-shrink: 0;
-          overflow: hidden;
-          padding: 0;
-          border-radius: 50%;
-          background-color: var(--bg-base);
-          isolation: isolate;
+          display: flex;
+          align-items: flex-start;
+          padding-top: var(--pop);
+          height: calc(var(--pop) + var(--avatar-d));
         }
-        /* The portrait fills the circle edge to edge, so no square edge of the image shows inside the ring. */
+        @supports (width: round(down, 2px, 2px)) {
+          .h-profile { --avatar-d: round(down, clamp(132px, 12vw, 166px), 2px); }
+        }
+        .h-avatar { position: relative; flex: 0 0 var(--avatar-d); width: var(--avatar-d); height: var(--avatar-d); }
+
+        /* The avatar: a circle with a 1px ring. The portrait sits on a transparent background, so only the person shows.
+           The whole top half of the portrait is shown, so the hair rises above the ring; the bottom half is held inside
+           the circle. The portrait's bottom sits on the ring's bottom. */
+        .h-avatar {
+          position: relative;
+          flex: 0 0 var(--avatar-d);
+          width: var(--avatar-d);
+          height: var(--avatar-d);
+          box-sizing: border-box;
+          border-radius: 50%;
+          z-index: 3;
+          overflow: visible;
+        }
         .h-avatar::before {
           content: "";
           position: absolute;
           inset: 0;
           border-radius: 50%;
-          background: url(/avatar-dark.webp${av}) 50% 0 / 100% auto no-repeat;
-          background-color: #030303;
+          border: var(--line-w) solid var(--line);
+          box-sizing: border-box;
+          pointer-events: none;
+          -webkit-mask-image: conic-gradient(transparent 0deg 49deg, #000 49deg 360deg);
+                  mask-image: conic-gradient(transparent 0deg 49deg, #000 49deg 360deg);
         }
-        html.light .h-avatar::before {
-          background-image: url(/avatar-light.webp${av});
-          background-color: #65bde0;
-          filter: brightness(0.94) saturate(1.04);
-        }
-        /* A crisp, even ring drawn on top of the portrait. */
+        html.light .h-avatar { background-color: #65bde0; }
         .h-avatar::after {
           content: "";
           position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          border: 2px solid var(--border);
+          left: -5%;
+          top: -4.03%;
+          width: 110%;
+          height: 110%;
           pointer-events: none;
+          background-image: url(/avatar-dark-cut.webp${av});
+          background-repeat: no-repeat;
+          background-position: center;
+          background-size: 100% 100%;
+          -webkit-mask-image: radial-gradient(ellipse 44.5% 44.5% at 50% 49.12%, #000 99%, transparent 100%), linear-gradient(to bottom, #000 49.12%, transparent 49.12%);
+                  mask-image: radial-gradient(ellipse 44.5% 44.5% at 50% 49.12%, #000 99%, transparent 100%), linear-gradient(to bottom, #000 49.12%, transparent 49.12%);
         }
-        .name-plain { opacity: 0; }
-        .h-nameblock {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-          min-width: 0;
+        html.light .h-avatar::after {
+          background-image: url(/avatar-light-cut.webp${av});
+          filter: brightness(0.94) saturate(1.04);
         }
 
+        .h-nameblock { position: relative; flex: 1 1 auto; min-width: 0; height: var(--avatar-d); }
         .h-name-row {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 0;
+          height: calc(var(--avatar-d) * 0.8 - 8px);
           display: flex;
-          align-items: baseline;
-          gap: 10px;
+          align-items: flex-end;
+          gap: 8px;
+          padding: 0 20px;
+        }
+        .h-name {
+          margin: 0;
+          font-family: 'Geist Pixel Square','Geist Mono',monospace;
+          font-size: clamp(18px, 1.95vw, 27px);
+          font-weight: 900;
+          letter-spacing: 0.02em;
+          color: var(--text-primary);
+          line-height: 1;
+          -webkit-font-smoothing: antialiased;
+          text-rendering: optimizeLegibility;
+          white-space: nowrap;
         }
         .h-verified-badge {
           width: 16px;
@@ -393,42 +319,54 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
           transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .h-verified-badge:hover { transform: rotate(360deg); }
-
-        /* ── Info: a square cut through the panel, joined on both sides ── */
-        .h-info-zone { position: relative; --side: clamp(14px, 3.6vw, 40px); padding: 18px 0; }
-        /* Dots only beside the info section, outside the column: exactly as tall as the info section. */
-        .h-info-zone::before,
-        .h-info-zone::after {
-          content: "";
+        .h-name-divider {
           position: absolute;
-          top: 0;
+          left: calc(var(--avatar-d) * -0.1);
+          right: 0;
+          top: calc(var(--avatar-d) * 0.8);
+          height: 0;
+          border-top: var(--line-w) solid var(--line);
+        }
+        .h-sub {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: calc(var(--avatar-d) * 0.8 + 1px);
           bottom: 0;
-          width: 60vw;
-          pointer-events: none;
-          background-image: radial-gradient(circle at center, var(--pattern-dot) 0.85px, transparent 1.15px);
-          background-size: 4.5px 4.5px;
-          background-position: center;
+          display: flex;
+          align-items: flex-start;
+          padding: max(0px, calc(var(--avatar-d) * 0.2 - 28px)) 20px 0;
+          opacity: 0.7;
+          overflow: hidden;
         }
-        .h-info-zone::before { left: calc(100% + 1px); }
-        .h-info-zone::after { right: calc(100% + 1px); }
-        .h-info-stage {
-          position: relative;
-          box-sizing: border-box;
-          width: calc(100% - 2 * var(--side));
-          margin: 0 auto;
-          border: 1px solid var(--border);
-          border-radius: 0;
-          background: #000;
-        }
-        .h-info-box { position: relative; z-index: 1; }
-        html.light .h-info-stage { background: transparent; }
 
-        /* Info tiles: static, matte and crisp, with no idle or hover animation. */
+        /* The rule under the profile: full width, touching the bottom of the ring. */
+        .hero-profile-rule {
+          position: relative;
+          left: 50%;
+          margin-left: -50vw;
+          width: 100vw;
+          height: 0;
+          border-top: var(--line-w) solid var(--line);
+        }
+
+        /* ── Info: a full-width black section, joined to the column's left and right lines.
+           The content is centred and uses the same inset as the section headers. ── */
+        .h-info-zone { position: relative; padding: 0; }
+        /* Dots beside the info section, outside the column, as tall as the info section. */
+        .h-strip { position: absolute; top: 0; bottom: 0; width: 60vw; pointer-events: none; }
+        .h-strip--l { right: calc(100% + 1px); }
+        .h-strip--r { left: calc(100% + 1px); }
+        .h-info-stage { position: relative; width: 100%; background: #000; border-top: var(--line-w) solid var(--line); border-bottom: var(--line-w) solid var(--line); }
+        html.light .h-info-stage { background: transparent; }
+        .h-info-box { position: relative; z-index: 1; width: min(100%, 760px); margin: 0 auto; }
+        .h-info-pad { position: relative; padding: 18px 20px 16px; }
+
         .h-info-icon {
           position: relative;
           overflow: hidden;
           background: transparent;
-          border: 1px solid var(--border);
+          border: 1px solid var(--rule);
           box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 2px 0 rgba(0,0,0,0.5);
           transition: border-color 0.2s ease;
         }
@@ -439,232 +377,85 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
           width: 18px;
           height: 18px;
           display: block;
-          stroke-width: 2;
           shape-rendering: geometricPrecision;
         }
-        .hero-link-hover:hover .h-info-icon {
-          border-color: color-mix(in srgb, var(--text-primary) 40%, var(--border));
-        }
+        .h-info-icon .clock { width: 20px; height: 20px; }
+        .hero-link-hover:hover .h-info-icon { border-color: var(--text-muted); }
         @media (prefers-reduced-motion: reduce) {
           .h-info-icon { transition: none; }
         }
 
-        .h-info-pad {
-          position: relative;
-          --info-col-gap: 44px;
-          --info-pad-l: 18px;
-          --info-pad-r: 18px;
-        }
-        .h-info-pad::before {
-          content: "";
-          position: absolute;
-          top: 0; bottom: 0; left: 50%;
-          transform: translateX(-50%);
-          border-left: 1px dashed var(--border);
-          pointer-events: none;
-        }
         .h-grid {
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
           grid-template-rows: repeat(3, auto);
           grid-auto-flow: column;
           align-items: center;
-          column-gap: var(--info-col-gap);
+          column-gap: 44px;
           row-gap: 12px;
         }
-        .h-grid > :nth-child(-n+3) { padding-left: var(--info-pad-l); }
-        .h-grid > :nth-child(n+4) { padding-left: var(--info-pad-r); }
-
+        .h-grid > :nth-child(4) { grid-column: 2; grid-row: 2; }
+        .h-grid > :nth-child(5) { grid-column: 2; grid-row: 3; }
+        .h-social-rule { border-top: var(--line-w) solid var(--line); }
+        .h-social-wrap { width: min(100%, 760px); margin: 0 auto; }
         .h-social {
           display: flex;
           flex-direction: row;
           justify-content: flex-start;
-          padding: 14px 22px 14px 40px;
+          padding: 14px 20px;
         }
-
-        .h-info-actions { margin-top: 18px; }
-
-        ${mq.tabletThroughLaptopNarrow} {
-          .h-profile { --h-avatar-w: calc(clamp(180px, 27vw, 248px) + 1px); }
-          .h-avatar {
-            width: clamp(180px, 27vw, 248px) !important;
-            min-width: clamp(180px, 27vw, 248px) !important;
-            height: clamp(180px, 27vw, 248px) !important;
-            min-height: clamp(180px, 27vw, 248px) !important;
-            border-radius: 50% !important;
-          }
-          .h-nameblock h1 {
-            font-size: clamp(27px, 5vw, 47px) !important;
-            font-weight: 800 !important;
-            line-height: 1 !important;
-            letter-spacing: 0.02em !important;
-          }
-          .h-name-row { gap: 8px !important; }
-          .h-verified-badge { width: clamp(18px, 3.6vw, 25px) !important; height: clamp(18px, 3.6vw, 25px) !important; }
-          .h-nameblock { padding: 0 8px !important; }
-          .h-full-divider {
-            width: calc(100% + 16px);
-            margin-left: -8px;
-          }
-          .h-nameblock > div:nth-child(2) {
-            padding-top: 14px !important;
-            margin-bottom: 0 !important;
-          }
-          .h-nameblock .fs-in,
-          .h-nameblock .fs-out { font-size: 16px !important; }
-          .h-info-pad {
-            padding: 20px 28px 18px !important;
-            --info-col-gap: 60px;
-          }
-          .h-grid { gap: 14px 60px !important; }
-          .h-info-pad .h-grid > div > div:first-child,
-          .h-info-pad .h-grid > a > div:first-child {
-            width: 36px !important; height: 36px !important; border-radius: 9px !important;
-          }
-          .h-info-pad .h-grid > div,
-          .h-info-pad .h-grid > a { font-size: 15px !important; gap: 16px !important; }
-          .h-social { padding: 16px 26px 16px 46px !important; justify-content: flex-start !important; }
-          .h-profile { min-height: calc(clamp(200px, 29vw, 270px) + 6px) !important; }
-        }
-
-        ${mq.laptopNarrow} {
-          .h-profile {
-            min-height: calc(clamp(198px, 22vw, 225px) + 6px) !important;
-            --h-avatar-w: calc(clamp(148px, 16vw, 166px) + 1px);
-          }
-          .h-avatar {
-            width: clamp(148px, 16vw, 166px) !important;
-            min-width: clamp(148px, 16vw, 166px) !important;
-            height: clamp(148px, 16vw, 166px) !important;
-            min-height: clamp(148px, 16vw, 166px) !important;
-          }
-          .h-nameblock h1 {
-            font-size: clamp(25px, 3.2vw, 36px) !important;
-            font-weight: 800 !important;
-            line-height: 1 !important;
-          }
-          .h-verified-badge { width: 25px !important; height: 25px !important; }
-          .h-name-row { gap: 8px !important; }
-          .h-nameblock > div:nth-child(2) { margin-bottom: -1px !important; }
-          .h-info-pad { padding: 22px 32px 20px !important; }
-        }
-
-        ${mq.laptopWide} {
-          .h-profile {
-            --h-avatar-w: calc(clamp(118px, calc(320px - 12.8vw), 166px) + 1px);
-            min-height: calc(clamp(118px, calc(320px - 12.8vw), 166px) + 20px);
-          }
-          .h-avatar {
-            width: clamp(118px, calc(320px - 12.8vw), 166px) !important;
-            min-width: clamp(118px, calc(320px - 12.8vw), 166px) !important;
-            height: clamp(118px, calc(320px - 12.8vw), 166px) !important;
-            min-height: clamp(118px, calc(320px - 12.8vw), 166px) !important;
-          }
-          .h-nameblock h1 {
-            font-size: clamp(22px, calc(82px - 3.8vw), 36px) !important;
-            font-weight: 900 !important;
-          }
-          .h-verified-badge {
-            width: clamp(16px, calc(49px - 2vw), 25px) !important;
-            height: clamp(16px, calc(49px - 2vw), 25px) !important;
-          }
-          .h-name-row { gap: clamp(6px, calc(16.45px - 0.716vw), 8px) !important; }
+        .h-info-actions { margin-top: 10px; }
+        .h-info-actions .hero-actions {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          column-gap: 44px;
+          row-gap: 12px;
         }
 
         ${mq.mobile} {
-          .h-profile {
-            flex-direction: row !important;
-            min-height: calc(clamp(90px, calc(43px + 15.6vw), 135px) + 20px);
-            --h-avatar-w: calc(clamp(90px, calc(43px + 15.6vw), 135px) + 1px);
+          .h-profile { --avatar-d: clamp(100px, calc(48px + 15.6vw), 146px); --pop: 0px; }
+          @supports (width: round(down, 2px, 2px)) {
+            .h-profile { --avatar-d: round(down, clamp(100px, calc(48px + 15.6vw), 146px), 2px); }
           }
-          .h-avatar {
-            width: clamp(90px, calc(43px + 15.6vw), 135px) !important;
-            min-width: clamp(90px, calc(43px + 15.6vw), 135px) !important;
-            height: clamp(90px, calc(43px + 15.6vw), 135px) !important;
-            min-height: clamp(90px, calc(43px + 15.6vw), 135px) !important;
-            overflow: hidden !important;
-            padding: 0 !important;
-            border-radius: 50% !important;
+          .h-name {
+            font-size: clamp(21px, calc(15px + 1.9vw), 27.5px);
+            font-weight: 800;
+            letter-spacing: 0.015em;
           }
-          .h-nameblock { flex: 1 !important; min-width: 0 !important; overflow: visible !important; }
-          .h-nameblock > div:nth-child(2) {
-            padding: clamp(8px, 2.5vw, 14px) clamp(10px, 3.5vw, 16px) 0 !important;
-            margin-bottom: 0 !important;
-          }
-          .h-nameblock h1 {
-            font-size: clamp(19px, calc(13.5px + 1.8vw), 24.5px) !important;
-            font-weight: 800 !important;
-            letter-spacing: 0.015em !important;
-            line-height: 1 !important;
-            white-space: nowrap !important;
-          }
-          .h-verified-badge { width: clamp(15px, calc(13px + 0.7vw), 17px) !important; height: clamp(15px, calc(13px + 0.7vw), 17px) !important; }
-          .h-name-row { gap: 4px !important; }
-          .h-nameblock > div:nth-child(4) {
-            padding: clamp(5px, 1.8vw, 8px) clamp(10px, 3.5vw, 16px) clamp(8px, 2.6vw, 12px) !important;
-          }
-          .h-nameblock .fs-in,
-          .h-nameblock .fs-out { font-size: clamp(10.5px, 3vw, 12.5px) !important; }
+          .h-verified-badge { width: clamp(15px, calc(13px + 0.7vw), 17px); height: clamp(15px, calc(13px + 0.7vw), 17px); }
+          .h-name-row { gap: 4px; padding: 0 12px; }
+          .h-sub { padding: max(0px, calc(var(--avatar-d) * 0.2 - 22px)) 12px 0; }
+          .h-sub .fs-in, .h-sub .fs-out { font-size: clamp(10.5px, 3vw, 12.5px) !important; }
 
+          .h-strip { display: none; }
+          .h-info-zone { padding: 0; }
+          .h-info-box { width: 100%; }
+          .h-info-pad { padding: 14px 12px 12px; }
+          .h-info-actions .hero-actions { grid-template-columns: minmax(0, 1fr); }
+          .h-info-pad::before { display: none; }
           .h-grid {
-            grid-template-columns: 1fr !important;
-            grid-template-rows: none !important;
-            grid-auto-flow: row !important;
-            gap: 8px 0 !important;
+            grid-template-columns: 1fr;
+            grid-template-rows: none;
+            grid-auto-flow: row;
+            row-gap: 8px;
           }
-          .h-info-pad::before { display: none !important; }
-          .h-grid > :nth-child(-n+3) { padding-left: 0 !important; }
-          .h-grid > :nth-child(n+4) { padding-left: 0 !important; }
-          .h-info-pad { padding: 14px 14px 12px 12px !important; }
-          .h-info-zone { padding: 14px 0; }
-          .h-social { padding: 14px 16px !important; justify-content: center !important; }
+          .h-grid > * { grid-column: auto !important; grid-row: auto !important; }
+          .h-social { padding: 14px 12px; justify-content: center; }
         }
       `}</style>
 
-      <noscript>
-        <style>{".name-plain{opacity:1!important}"}</style>
-      </noscript>
-
       <section id="home" className="hero">
-        <div style={{ background: BG }}>
-          <div
-            className="h-profile"
-            style={{
-              maxWidth: CW,
-              margin: "0 auto",
-              borderLeft: "none",
-              borderRight: "none",
-              borderBottom: "none",
-              borderTop: "none",
-              borderRadius: 8.5,
-            }}
-          >
+        <div style={{ background: "var(--bg-base)" }}>
+          <div className="h-profile" style={{ maxWidth: CW, margin: "0 auto" }}>
             <div className="h-avatar" id="hero-avatar-anchor" role="img" aria-label="Portrait of Indresh Thakur" />
 
             <div className="h-nameblock">
-              <div style={{ flex: 1 }} />
-              <div className="h-name-row" style={{ padding: "20px 20px 0", marginBottom: "0px", gap: 6 }}>
-                <h1
-                  style={{
-                    fontSize: "clamp(15px,1.8vw,18px)",
-                    fontWeight: 900,
-                    letterSpacing: "0.02em",
-                    color: "var(--text-primary)",
-                    lineHeight: 1,
-                    margin: 0,
-                    fontFamily: "'Geist Pixel Square','Geist Mono',monospace",
-                    display: "inline-block",
-                    WebkitFontSmoothing: "antialiased",
-                    MozOsxFontSmoothing: "grayscale",
-                    textRendering: "optimizeLegibility",
-                  }}
-                >
-                  <AnimatedName />
-                </h1>
+              <div className="h-name-row">
+                <h1 className="h-name">{NAME}</h1>
                 <VerifiedBadge className="h-verified-badge" />
               </div>
-              <div className="h-full-divider" style={{ height: 1, background: "var(--border)" }} />
-              <div style={{ padding: "8px 20px 12px", height: 36, display: "flex", alignItems: "center", overflow: "hidden" }}>
+              <div className="h-name-divider" aria-hidden="true" />
+              <div className="h-sub">
                 <FlipSentences />
               </div>
             </div>
@@ -676,74 +467,85 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
         <DotJoin />
 
         <div className="h-info-zone">
+          <div className="h-strip h-strip--l" aria-hidden="true">
+            <DotField />
+          </div>
+          <div className="h-strip h-strip--r" aria-hidden="true">
+            <DotField />
+          </div>
+
           <div className="h-info-stage">
             <div className="h-info-box">
-                      <div className="h-info-pad" style={{ padding: "18px 22px 16px" }}>
-                        <div className="h-grid">
-                          <Row
-                            icon={
-                              <IBox color="#3b82f6">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <polyline points="18 16 22 12 18 8" />
-                                  <polyline points="6 8 2 12 6 16" />
-                                  <line x1="14" y1="4" x2="10" y2="20" />
-                                </svg>
-                              </IBox>
-                            }
-                          >
-                            AI Software Engineer
-                          </Row>
-                          <Row
-                            href="https://maps.google.com/?q=Greater+Noida+India"
-                            newTab
-                            icon={
-                              <IBox color="#ef4444">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                                  <circle cx="12" cy="10" r="3" />
-                                </svg>
-                              </IBox>
-                            }
-                          >
-                            Noida, India
-                          </Row>
-                          <Row
-                            href="tel:+917859096326"
-                            icon={
-                              <IBox color="#22c55e">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.35 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.6a16 16 0 0 0 6 6l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                                </svg>
-                              </IBox>
-                            }
-                          >
-                            +91 7859096326
-                          </Row>
-                          <ClockRow />
-                          <Row
-                            icon={
-                              <IBox color="#0ea5e9">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M16 3h5v5" />
-                                  <path d="m21 3-6.75 6.75" />
-                                  <circle cx="10" cy="14" r="6" />
-                                </svg>
-                              </IBox>
-                            }
-                          >
-                            he/him
-                          </Row>
-                        </div>
+              <div className="h-info-pad">
+                <div className="h-grid">
+                  <Row
+                    icon={
+                      <IBox color="#3b82f6">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="18 16 22 12 18 8" />
+                          <polyline points="6 8 2 12 6 16" />
+                          <line x1="14" y1="4" x2="10" y2="20" />
+                        </svg>
+                      </IBox>
+                    }
+                  >
+                    AI Software Engineer
+                  </Row>
+                  <Row
+                    href="https://maps.google.com/?q=Greater+Noida+India"
+                    newTab
+                    icon={
+                      <IBox color="#ef4444">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                          <circle cx="12" cy="10" r="3" />
+                        </svg>
+                      </IBox>
+                    }
+                  >
+                    Noida, India
+                  </Row>
+                  <Row
+                    href="tel:+917859096326"
+                    icon={
+                      <IBox color="#22c55e">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.35 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.6a16 16 0 0 0 6 6l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                      </IBox>
+                    }
+                  >
+                    +91 7859096326
+                  </Row>
+                  <ClockRow />
+                  <Row
+                    icon={
+                      <IBox color="#0ea5e9">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M16 3h5v5" />
+                          <path d="m21 3-6.75 6.75" />
+                          <circle cx="10" cy="14" r="6" />
+                        </svg>
+                      </IBox>
+                    }
+                  >
+                    he/him
+                  </Row>
+                </div>
 
-                        <div className="h-info-actions">
-                          <HeroActionButtons
-                            onResumeClick={() => openPdf("/resume.pdf", "Resume", "/resume.pdf")}
-                            contactHref="/contact"
-                          />
-                        </div>
-                      </div>
+                <div className="h-info-actions">
+                  <HeroActionButtons
+                    onResumeClick={() => openPdf("/resume.pdf", "Resume", "/resume.pdf")}
+                    contactHref="/contact"
+                  />
+                </div>
+              </div>
 
-              <div className="h-social" style={{ borderTop: B }}>
+            </div>
+
+            <div className="h-social-rule" aria-hidden="true" />
+            <div className="h-social-wrap">
+              <div className="h-social">
                 <SocialRow size={27} gap={22} bright leftAlign />
               </div>
             </div>

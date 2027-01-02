@@ -27,7 +27,9 @@
   --bg-hover:       rgba(42,45,53,0.96);
   --bg-card:        #1a1c22;
   --border:         #5b5e67;
-  --line:           rgba(255,255,255,0.16);
+  --line-base: oklch(0.274 0.006 286.033);
+  --line-w: 2px;
+  --line: color-mix(in oklab, var(--line-base) 64%, var(--bg-base));
   --text-primary:   #ffffff;
   --text-secondary: #f5f8fc;
   --text-muted:     #d9dfea;
@@ -79,7 +81,8 @@ html.light {
   --bg-hover:       rgba(242,242,240,0.95);
   --bg-card:        #ffffff;
   --border:         #c9c9c4;
-  --line:           rgba(0,0,0,0.09);
+  --line-base: oklch(0.86 0.005 286.32);
+  --line: color-mix(in oklab, var(--line-base) 64%, var(--bg-base));
   --text-primary:   #0a0a0a;
   --text-secondary: #111111;
   --text-muted:     #4a4a46;
@@ -91,8 +94,8 @@ html.light {
   --tag-border:     #c8c8c4;
   --success:        #16a34a;
   --info:           #1d4ed8;
-  --pattern-dot:    rgba(0,0,0,0.10);
-  --pattern-dot-active: rgba(0,0,0,0.22);
+  --pattern-dot:    rgba(0,0,0,0.18);
+  --pattern-dot-active: rgba(0,0,0,0.30);
   --btn-hi:         rgba(255,255,255,0.95);
   --btn-lip:        rgba(15,23,42,0.10);
  
@@ -510,7 +513,7 @@ html.light {
   height: calc((var(--nav-h) + 48px) * 1.5);
   margin-top: calc(var(--nav-h) * -1);
   margin-bottom: 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--line-w) solid var(--line);
   background: var(--bg-base);
   overflow: hidden;
 }
@@ -877,7 +880,7 @@ img {
     .pm-media-col {
       width: 45%; flex-shrink: 0;
       gap: 14px;
-      padding: 24px; border-right: 1px solid var(--border);
+      padding: 24px; border-right: var(--line-w) solid var(--line);
       overflow-y: auto; scrollbar-width: none;
     }
     .pm-media-col::-webkit-scrollbar { display: none; }
@@ -900,8 +903,8 @@ img {
   margin-inline: auto;
   background: var(--bg-base);
   /* One thin line on each side, the same as every other line. */
-  border-left: 1px solid var(--rule);
-  border-right: 1px solid var(--rule);
+  border-left: var(--line-w) solid var(--line);
+  border-right: var(--line-w) solid var(--line);
 }
 /* The column keeps its left and right lines on every device; on a phone it sits a little inside the screen. */
 @media (max-width: 767px) {

@@ -74,7 +74,7 @@ function hubBind() {
 
 export function DotField({ interactive = true }: { interactive?: boolean }) {
   const { theme } = useTheme();
-  const activeColor = theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.24)";
+  const activeColor = theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.32)";
   const activeRef = useRef(activeColor);
   activeRef.current = activeColor;
 

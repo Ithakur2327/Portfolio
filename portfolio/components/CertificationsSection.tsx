@@ -54,7 +54,7 @@ export function CertificationsSection() {
       <style suppressHydrationWarning>{`
         .cr-section { padding-bottom: 24px; }
         .cr-list { list-style: none; margin: 0; padding: 0; }
-        .cr-item { border-bottom: 1px solid var(--border); }
+        .cr-item { border-bottom: var(--line-w) solid var(--line); }
         .cr-row {
           position: relative; display: flex; align-items: center;
           padding-left: max(0px, calc((100% - var(--content-width)) / 2));

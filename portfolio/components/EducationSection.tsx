@@ -169,8 +169,8 @@ export function EducationSection({ rightCard, languagesBelow = false }: { rightC
           gap: 10px;
         }
         .edu-sec-divider {
-          height: 1px;
-          background: var(--border);
+          height: 0;
+          border-top: var(--line-w) solid var(--line);
           margin-bottom: 30px;
         }
 

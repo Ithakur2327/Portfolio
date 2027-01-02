@@ -591,7 +591,7 @@ export function Navbar({ avatarVersion }: { avatarVersion?: string } = {}) {
         .nav-right-content .nav-desktop-link,
         .nav-right-content .cmdk-trigger { font-weight:700; }
 
-        .nav-sep { width:1px;height:22px;align-self:center;background:var(--nav-border);flex-shrink:0; }
+        .nav-sep { display: none !important; }
 
         .icon-btn {
           display:grid;place-items:center;
@@ -693,11 +693,7 @@ export function Navbar({ avatarVersion }: { avatarVersion?: string } = {}) {
               <Link href="/projects" className="nav-desktop-link">Projects</Link>
             </nav>
 
-            <span className="nav-sep nav-desktop-only" style={{ margin: "0 6px" }}/>
-
             <CommandMenuTrigger onClick={() => setCmdOpen(true)} btnRef={triggerRef} />
-
-            <span className="nav-sep nav-desktop-only" style={{ margin: "0 6px" }}/>
 
             <NavTooltip label="Toggle mode" kbd="D">
               <button suppressHydrationWarning className="icon-btn" onClick={handleTheme} aria-label="Toggle theme">
