@@ -171,6 +171,7 @@ export function EducationSection({ rightCard, languagesBelow = false }: { rightC
         .edu-sec-divider {
           height: 0;
           border-top: var(--line-w) solid var(--line);
+          box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line);
           margin-bottom: 30px;
         }
 

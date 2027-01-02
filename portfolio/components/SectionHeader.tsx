@@ -36,7 +36,7 @@ export function SectionHeader({
         .sh-header {
           box-sizing: border-box; width: 100%; margin: 26px 0 0;
           padding: 0 calc(max(0px, calc((100% - var(--content-width)) / 2)) + var(--sh-inset));
-          border-top: var(--line-w) solid var(--line); border-bottom: var(--line-w) solid var(--line);
+          border-top: var(--line-w) solid var(--line); border-bottom: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line), 0 var(--line-ext) 0 0 var(--line);
         }
         .sh-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
         .sh-title {

@@ -90,6 +90,21 @@ function Kbd({ children, style: s }: { children: React.ReactNode; style?: React.
   return <kbd className="nav-kbd" style={s}>{children}</kbd>;
 }
 
+function DarkSideIcon({ dark, size = 17 }: { dark: boolean; size?: number }) {
+  return (
+    <svg
+      className="dark-side-icon"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="currentColor"
+      aria-hidden
+      style={{ display: "block", transform: dark ? "rotate(180deg)" : "rotate(0deg)", transformOrigin: "center", transition: "transform 500ms ease" }}
+    >
+      <path d="M16 .5C7.4.5.5 7.4.5 16S7.4 31.5 16 31.5 31.5 24.6 31.5 16 24.6.5 16 .5zm0 28.1V3.4C23 3.4 28.6 9 28.6 16S23 28.6 16 28.6z" />
+    </svg>
+  );
+}
 const moonVariants: Variants = { normal: { rotate: 0 }, animate: { rotate: [0, -10, 10, -5, 5, 0] } };
 const moonTransition: Transition = { duration: 1.2, ease: "easeInOut" };
 function MoonIconAnimated({ size = 17 }: { size?: number }) {
@@ -591,7 +606,7 @@ export function Navbar({ avatarVersion }: { avatarVersion?: string } = {}) {
         .nav-right-content .nav-desktop-link,
         .nav-right-content .cmdk-trigger { font-weight:700; }
 
-        .nav-sep { display: none !important; }
+        .nav-sep { width:1px;height:22px;align-self:center;background:var(--nav-border);flex-shrink:0; }
 
         .icon-btn {
           display:grid;place-items:center;
@@ -693,13 +708,17 @@ export function Navbar({ avatarVersion }: { avatarVersion?: string } = {}) {
               <Link href="/projects" className="nav-desktop-link">Projects</Link>
             </nav>
 
+            <span className="nav-sep nav-desktop-only" style={{ margin: "0 6px" }}/>
+
             <CommandMenuTrigger onClick={() => setCmdOpen(true)} btnRef={triggerRef} />
+
+            <span className="nav-sep nav-desktop-only" style={{ margin: "0 6px" }}/>
 
             <NavTooltip label="Toggle mode" kbd="D">
               <button suppressHydrationWarning className="icon-btn" onClick={handleTheme} aria-label="Toggle theme">
                 {mounted
-                  ? isDark ? <MoonIconAnimated size={17} /> : <SunIconAnimated size={17} />
-                  : <MoonIconAnimated size={17} />
+                  ? isDark ? <DarkSideIcon dark={isDark} size={17} /> : <DarkSideIcon dark={isDark} size={17} />
+                  : <DarkSideIcon dark={isDark} size={17} />
                 }
               </button>
             </NavTooltip>

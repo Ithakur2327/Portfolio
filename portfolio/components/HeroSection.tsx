@@ -261,6 +261,7 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
           inset: 0;
           border-radius: 50%;
           border: var(--line-w) solid var(--line);
+          box-shadow: inset 0 0 0 var(--line-ext) var(--line);
           box-sizing: border-box;
           pointer-events: none;
           -webkit-mask-image: conic-gradient(transparent 0deg 49deg, #000 49deg 360deg);
@@ -326,6 +327,7 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
           top: calc(var(--avatar-d) * 0.8);
           height: 0;
           border-top: var(--line-w) solid var(--line);
+          box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line);
         }
         .h-sub {
           position: absolute;
@@ -348,6 +350,7 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
           width: 100vw;
           height: 0;
           border-top: var(--line-w) solid var(--line);
+          box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line);
         }
 
         /* ── Info: a full-width black section, joined to the column's left and right lines.
@@ -357,7 +360,7 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
         .h-strip { position: absolute; top: 0; bottom: 0; width: 60vw; pointer-events: none; }
         .h-strip--l { right: calc(100% + 1px); }
         .h-strip--r { left: calc(100% + 1px); }
-        .h-info-stage { position: relative; width: 100%; background: #000; border-top: var(--line-w) solid var(--line); border-bottom: var(--line-w) solid var(--line); }
+        .h-info-stage { position: relative; width: 100%; background: #000; border-top: var(--line-w) solid var(--line); border-bottom: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line), 0 var(--line-ext) 0 0 var(--line); }
         html.light .h-info-stage { background: transparent; }
         .h-info-box { position: relative; z-index: 1; width: min(100%, 760px); margin: 0 auto; }
         .h-info-pad { position: relative; padding: 18px 20px 16px; }
@@ -396,7 +399,7 @@ export function HeroSection({ avatarVersion, children }: { avatarVersion?: strin
         }
         .h-grid > :nth-child(4) { grid-column: 2; grid-row: 2; }
         .h-grid > :nth-child(5) { grid-column: 2; grid-row: 3; }
-        .h-social-rule { border-top: var(--line-w) solid var(--line); }
+        .h-social-rule { border-top: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line); }
         .h-social-wrap { width: min(100%, 760px); margin: 0 auto; }
         .h-social {
           display: flex;

@@ -180,6 +180,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
         friction: 0.3,
         chamfer: { radius: 10 },
         inertia: Infinity,
+        sleepThreshold: 30,
       });
       Sleeping.set(body, false);
       Body.setVelocity(body, { x: 0, y: 3 });
@@ -382,6 +383,7 @@ function FallingIconsBox({ title, items, index = 0 }: { title: string; items: st
             friction: 0.3,
             chamfer: { radius: 10 },
             inertia: Infinity,
+        sleepThreshold: 30,
           });
           Body.setVelocity(body, piece.body.velocity);
           Sleeping.set(body, false);
@@ -543,7 +545,7 @@ export function SkillsSection() {
         html.light .falling-icons-panel:nth-child(2) .falling-icons-box {
           border-color: rgba(212, 175, 55, 0.65);
         }
-        .falling-icons-flow {
+        .falling-icons-flow { contain: layout paint;
           position: absolute;
           inset: 0;
           z-index: 1;
@@ -555,7 +557,7 @@ export function SkillsSection() {
           padding: 20px 18px;
         }
 
-        .falling-icon-chip {
+        .falling-icon-chip { contain: layout paint style;
           width: 60px; height: 56px;
           padding: 6px 4px 5px;
           display: flex; flex-direction: column; align-items: center; justify-content: center;

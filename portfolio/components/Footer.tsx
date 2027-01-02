@@ -199,11 +199,12 @@ export function Footer() {
         .footer-root { position: relative; z-index: 1; width: 100%; padding-top: clamp(28px, 4vw, 56px); }
         .ft-frame { padding: 0; }
         .ft-box { position: relative; }
-        .ft-top-line { width: 100%; height: 0.5px; background: var(--border); }
+        .ft-top-line { width: 100%; height: 0; border-top: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line); }
 
         .ft-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
         .ft-cell { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: clamp(14px, 2vw, 22px) clamp(18px, 3vw, 30px); }
-        .ft-cell + .ft-cell { border-left: var(--line-w) solid var(--line); }
+        .ft-cell + .ft-cell { border-left: var(--line-w) solid var(--line); box-shadow: calc(-1 * var(--line-ext)) 0 0 0 var(--line); }
+        .ft-cell-sign { padding-bottom: 0; }
 
         .ft-label {
           margin: 0; font-family: ${MONO}; font-size: 10.5px; font-weight: 500;
@@ -211,10 +212,10 @@ export function Footer() {
         }
         .ft-arrow { flex-shrink: 0; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 
-        .ft-social { display: flex; flex-direction: column; }
+        .ft-social { display: flex; flex-direction: column; margin-top: 9.2px; }
         .ft-social-link {
           display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0;
-          border-bottom: var(--line-w) solid var(--line); color: var(--text-primary);
+          border-bottom: var(--line-w) solid var(--line); color: var(--text-primary); box-shadow: 0 var(--line-ext) 0 0 var(--line);
           font-family: ${MONO}; font-size: 13px; font-weight: 500; text-decoration: none;
         }
         .ft-social-link:last-child { border-bottom: 0; }
@@ -235,10 +236,10 @@ export function Footer() {
         .ft-cta:hover .ft-arrow { transform: translateX(4px); }
         .ft-cta:active { transform: translateY(2px); }
 
-        .ft-partition { display: block; width: 100%; height: 0; border-top: var(--line-w) solid var(--line); }
-        .ft-sign-block { margin-top: auto; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 240px); }
+        .ft-partition { display: block; width: 100%; height: 0; border-top: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line); }
+        .ft-sign-block { margin-top: auto; margin-bottom: -1px; display: inline-flex; flex-direction: column; gap: 6px; width: min(100%, 240px); }
         .ft-signature { display: block; width: 100%; height: auto; color: var(--text-primary); overflow: visible; }
-        .ft-sign-rule { display: block; width: 100%; height: 0; border-top: var(--line-w) solid var(--line); }
+        .ft-sign-rule { display: block; width: 100%; height: 0; border-top: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line); }
 
         ${mq.mobile} {
           .ft-cell { padding: 14px 14px 16px; gap: 10px; }
@@ -338,7 +339,7 @@ export function FooterLogotype() {
         .ft-band {
           position: relative; left: 50%; margin-left: -50vw; width: 100vw; box-sizing: border-box;
           background: transparent;
-          border-top: var(--line-w) solid var(--line);
+          border-top: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line);
           box-shadow: none;
           overflow: hidden;
           margin-top: 0 !important;
@@ -346,7 +347,7 @@ export function FooterLogotype() {
         }
         .ft-band-inner { width: min(calc(100vw - 48px), 1500px); margin: 0 auto; overflow: hidden; }
         .ft-band-wrap { margin: 0 !important; }
-        .ft-end-rule { position: relative; left: 50%; margin-left: -50vw; width: 100vw; height: 0; border-top: var(--line-w) solid var(--line); margin-top: 0 !important; }
+        .ft-end-rule { position: relative; left: 50%; margin-left: -50vw; width: 100vw; height: 0; border-top: var(--line-w) solid var(--line); box-shadow: 0 calc(-1 * var(--line-ext)) 0 0 var(--line); margin-top: 0 !important; }
         .ft-band .fgt-outer { position: relative; left: auto; margin: 0; width: 100%; max-width: none; padding: 0; box-sizing: border-box; opacity: 1; }
         .ft-band .fgt-svg-wrap { height: clamp(72px, 13.5vw, 200px); }
         .ft-band .fgt-svg { height: clamp(72px, 13.5vw, 200px); }

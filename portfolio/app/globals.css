@@ -28,7 +28,8 @@
   --bg-card:        #1a1c22;
   --border:         #5b5e67;
   --line-base: oklch(0.274 0.006 286.033);
-  --line-w: 2px;
+  --line-w: 1px;
+  --line-ext: 0.3px;
   --line: color-mix(in oklab, var(--line-base) 64%, var(--bg-base));
   --text-primary:   #ffffff;
   --text-secondary: #f5f8fc;
@@ -81,7 +82,7 @@ html.light {
   --bg-hover:       rgba(242,242,240,0.95);
   --bg-card:        #ffffff;
   --border:         #c9c9c4;
-  --line-base: oklch(0.86 0.005 286.32);
+  --line-base: oklch(0.80 0.005 286.32);
   --line: color-mix(in oklab, var(--line-base) 64%, var(--bg-base));
   --text-primary:   #0a0a0a;
   --text-secondary: #111111;
@@ -94,8 +95,8 @@ html.light {
   --tag-border:     #c8c8c4;
   --success:        #16a34a;
   --info:           #1d4ed8;
-  --pattern-dot:    rgba(0,0,0,0.18);
-  --pattern-dot-active: rgba(0,0,0,0.30);
+  --pattern-dot:    rgba(0,0,0,0.26);
+  --pattern-dot-active: rgba(0,0,0,0.40);
   --btn-hi:         rgba(255,255,255,0.95);
   --btn-lip:        rgba(15,23,42,0.10);
  
@@ -196,7 +197,7 @@ a, button, [role="button"] {
 }
 
 :root {
-  --content-width: 800px;
+  --content-width: 850px;
   --content-width-inset: calc(var(--content-width) - 40px);
   --page-pad: 16px;
 }
@@ -514,6 +515,7 @@ html.light {
   margin-top: calc(var(--nav-h) * -1);
   margin-bottom: 0;
   border-bottom: var(--line-w) solid var(--line);
+  box-shadow: 0 var(--line-ext) 0 0 var(--line);
   background: var(--bg-base);
   overflow: hidden;
 }
@@ -532,7 +534,7 @@ html:not(.light) .bridge-sky { visibility: hidden; }
 
 .dot-field {
   background-image: radial-gradient(circle at center, var(--pattern-dot) 0.85px, transparent 1.15px);
-  background-size: 4.5px 4.5px;
+  background-size: 4px 4px;
   background-position: center;
 }
 
@@ -880,7 +882,7 @@ img {
     .pm-media-col {
       width: 45%; flex-shrink: 0;
       gap: 14px;
-      padding: 24px; border-right: var(--line-w) solid var(--line);
+      padding: 24px; border-right: var(--line-w) solid var(--line); box-shadow: var(--line-ext) 0 0 0 var(--line);
       overflow-y: auto; scrollbar-width: none;
     }
     .pm-media-col::-webkit-scrollbar { display: none; }
@@ -905,6 +907,7 @@ img {
   /* One thin line on each side, the same as every other line. */
   border-left: var(--line-w) solid var(--line);
   border-right: var(--line-w) solid var(--line);
+  box-shadow: calc(-1 * var(--line-ext)) 0 0 0 var(--line), var(--line-ext) 0 0 0 var(--line);
 }
 /* The column keeps its left and right lines on every device; on a phone it sits a little inside the screen. */
 @media (max-width: 767px) {
@@ -973,8 +976,8 @@ img {
   position: relative; z-index: 3; pointer-events: none;
   left: 50%; margin-left: -50vw; width: 100vw;
   height: calc(var(--join-h) + 12px);
-  margin-top: calc((var(--join-h) + 12px) / -2);
-  margin-bottom: calc((var(--join-h) + 12px) / -2);
+  margin-top: calc((var(--join-h) + 12px) / -2 + 3px);
+  margin-bottom: calc((var(--join-h) + 12px) / -2 + 3px);
 }
 .dot-join::before,
 .dot-join::after {
@@ -1006,7 +1009,7 @@ img {
 }
 .dot-join .dot-field {
   background-image: radial-gradient(circle at center, var(--pattern-dot) 0.85px, transparent 1.15px);
-  background-size: 4.5px 4.5px;
+  background-size: 4px 4px;
   background-repeat: space;
   background-position: 0 0;
 }
@@ -1045,8 +1048,8 @@ html.intro-active .snowfall-overlay { opacity: 0; }
 
 body.modal-open .snowfall-overlay { display: none !important; }
 
-.sections-panel .dot-join--compact { --join-h: 38px; }
-@media (--mobile) { .sections-panel .dot-join--compact { --join-h: 32px; } }
+.sections-panel .dot-join--compact { --join-h: 44px; }
+@media (--mobile) { .sections-panel .dot-join--compact { --join-h: 38px; } }
 
 html {
   text-rendering: geometricPrecision;
@@ -1077,10 +1080,13 @@ html.light { --rule: #a9aeb9; --accent-line: #0b7c86; }
 
 /* The logo and the theme icon sit exactly on the column's left and right lines: the gaps inside them are taken back. */
 .nav-inner > .logo-area { margin-left: 0 !important; }
-.nav-inner > .nav-right-content { margin-right: -9.5px !important; }
+.nav-inner > .nav-right-content { margin-right: -8.5px !important; }
 @media (max-width: 767px) {
-  .nav-inner > .nav-right-content { margin-right: -6.5px !important; }
+  .nav-inner > .nav-right-content { margin-right: -5.5px !important; }
 }
 
 /* The logo link is not pushed in, so the logo sits on the column's left line. */
-.nav-inner > a:first-child { transform: none !important; }
+.nav-inner > a:first-child { transform: none !important; margin-left: 1px !important; }
+
+#skills { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+.icon-btn .dark-side-icon { transition: transform 500ms ease !important; }

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "./ThemeProvider";
 
-const SPACING = 4.5;
+const SPACING = 4;
 
 function dotAxis(length: number, fit: boolean) {
   if (!fit) return { count: Infinity, step: SPACING, offset: length / 2 };
@@ -74,7 +74,7 @@ function hubBind() {
 
 export function DotField({ interactive = true }: { interactive?: boolean }) {
   const { theme } = useTheme();
-  const activeColor = theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.32)";
+  const activeColor = theme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.42)";
   const activeRef = useRef(activeColor);
   activeRef.current = activeColor;
 

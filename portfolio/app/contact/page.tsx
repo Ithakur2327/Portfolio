@@ -37,7 +37,7 @@ export default function ContactPage() {
           display: flex; flex-direction: column; align-items: center;
           text-align: center; gap: 10px;
           padding-bottom: 30px; margin-bottom: 32px;
-          border-bottom: var(--line-w) solid var(--line);
+          border-bottom: var(--line-w) solid var(--line); box-shadow: 0 var(--line-ext) 0 0 var(--line);
         }
         .contact-page-title {
           font-size: clamp(32px, 5vw, 44px);
